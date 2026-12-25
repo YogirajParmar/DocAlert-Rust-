@@ -2,14 +2,18 @@ mod commands;
 mod db;
 mod models;
 mod repositories;
+mod session;
+#[cfg(test)]
+mod tests;
 
-use commands::auth_commands::{login, signup};
+use commands::auth_commands::{get_current_user, login, logout, signup};
 use commands::doc_commands::{
     create_document, delete_document, get_all_documents, get_document, get_document_stats,
     update_document,
 };
 use db::connection::get_connection;
 use db::migrations::migrate;
+use session::Session;
 
 #[tauri::command]
 fn greet(name: &str) -> String {
@@ -19,6 +23,7 @@ fn greet(name: &str) -> String {
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
+        .manage(Session::default())
         .setup(|app| {
             // Database connection
             let mut conn = get_connection(&app.handle());
@@ -34,6 +39,8 @@ pub fn run() {
             // auth
             login,
             signup,
+            get_current_user,
+            logout,
             // documents
             get_all_documents,
             get_document,

@@ -6,9 +6,8 @@ import type { Document } from './types';
 type SortColumn = 'serialNumber' | 'documentType' | 'vehicleType' |
   'vehicleNumber' | 'issueDate' | 'expirationDate' | 'status';
 
-export const TableWithPagination = ({ data, userId, onRefresh, rowsPerPage = 10 }: {
+export const TableWithPagination = ({ data, onRefresh, rowsPerPage = 10 }: {
   data: Document[];
-  userId: number;
   onRefresh: () => void;
   rowsPerPage?: number;
 }) => {
@@ -64,7 +63,6 @@ export const TableWithPagination = ({ data, userId, onRefresh, rowsPerPage = 10 
       setIsSubmitting(true);
       await invoke('update_document', {
         id: selectedDocument.id,
-        userId,
         payload: {
           vehicleNumber: updateFormData.vehicleNumber,
           vehicleType: updateFormData.vehicleType,
@@ -99,7 +97,6 @@ export const TableWithPagination = ({ data, userId, onRefresh, rowsPerPage = 10 
       setIsSubmitting(true);
       await invoke('delete_document', {
         id: documentToDelete.id,
-        userId,
       });
       setShowDeleteConfirm(false);
       setDocumentToDelete(null);

@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useState, type FormEvent } from 'react';
 import type { DocumentFormData } from './types';
 
-export const UploadForm = ({ handleFormSubmit }: {
-  handleFormSubmit: (data: DocumentFormData, resetForm: () => void) => void;
+export const UploadForm = ({ handleFormSubmit, isSubmitting }: {
+  handleFormSubmit: (data: DocumentFormData, resetForm: () => void) => Promise<void>;
+  isSubmitting: boolean;
 }) => {
   const [formData, setFormData] = useState({
     documentType: '',
@@ -24,9 +25,14 @@ export const UploadForm = ({ handleFormSubmit }: {
     setFormData(initialFormData);
   };
 
+  const submit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    handleFormSubmit(formData, resetForm);
+  };
+
   return (
     <div>
-      <form className='w-full mx-auto'>
+      <form className='w-full mx-auto' onSubmit={submit}>
         {/* upload type */}
         <div className='px-7'>
           <div className='mb-5'>
@@ -76,13 +82,12 @@ export const UploadForm = ({ handleFormSubmit }: {
               htmlFor='vehicle-number'
               className='block mb-2 text-sm font-medium text-gray-900 dark:text-white'
             >
-              Enter vehicle plate numer
+              Enter vehicle plate number
             </label>
             <input
               type='text'
-              id='vehicle-type'
+              id='vehicle-number'
               className='shadow-xs bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-blue-500 dark:focus:border-blue-500 dark:shadow-xs-light'
-              pattern='[A-Z]{2}-[0-9]{2}-[A-Z]{2}-[0-9]{4}'
               required
               value={formData.vehicleNumber}
               onChange={(e) => {
@@ -134,12 +139,11 @@ export const UploadForm = ({ handleFormSubmit }: {
           {/* submit button */}
           <div className='mb-5'>
             <button
-              type='button'
-              onClick={() => handleFormSubmit(formData, resetForm)}
+              type='submit'
               className='inline-flex items-center px-3 py-2 text-sm font-small text-gray-500 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 hover:text-gray-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-150'
-              disabled={Object.values(formData).some((value) => value == '')}
+              disabled={isSubmitting || Object.values(formData).some((value) => value == '')}
             >
-              Submit
+              {isSubmitting ? 'Saving...' : 'Submit'}
             </button>
           </div>
         </div>

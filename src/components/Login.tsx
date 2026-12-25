@@ -2,26 +2,30 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 
 import { tauriInvoke } from '../lib/tauri';
+import type { CurrentUser } from '../lib/current-user';
 
-export function Login() {
+export function Login({ onLogin }: { onLogin: (user: CurrentUser) => void }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [_, setToken] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [passwordVisible, setPasswordVisible] = useState(false);
+  const [loading, setLoading] = useState(false);
 
   const navigate = useNavigate();
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
+    setLoading(true);
     try {
-      const res = await tauriInvoke<string>('login', { email, password });
-      setToken(res as string);
+      const user = await tauriInvoke<CurrentUser>('login', { email, password });
+      onLogin(user);
     } catch (e) {
       const message =
         typeof e === 'string' ? e : (e as any)?.message || 'Login failed';
       setError(message);
+    } finally {
+      setLoading(false);
     }
   }
   return (
@@ -64,11 +68,11 @@ export function Login() {
 
             <button
               className={`w-4/5 py-3.5 bg-black text-white rounded-full text-base mt-[30px] 
-                ${!email || !password ? 'opacity-70 cursor-not-allowed' : 'cursor-pointer'}`}
+                ${loading || !email || !password ? 'opacity-70 cursor-not-allowed' : 'cursor-pointer'}`}
               type='submit'
-              disabled={!email || !password}
+              disabled={loading || !email || !password}
             >
-              {'Log in'}
+              {loading ? 'Signing in...' : 'Log in'}
             </button>
 
             {/* <div className='flex justify-end w-4/5 mx-auto text-xs mt-4'>

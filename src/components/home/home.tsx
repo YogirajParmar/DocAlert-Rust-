@@ -8,45 +8,48 @@ import { WarningCards } from './warning-cards';
 import { Stats } from './stats';
 import toast from 'react-hot-toast';
 import type { Document, DocumentFormData, DocumentStats } from './types';
+import type { CurrentUser } from '../../lib/current-user';
 
-export function HomePage() {
+export function HomePage({ user, onLogout }: {
+  user: CurrentUser;
+  onLogout: () => Promise<void>;
+}) {
   const [documents, setDocuments] = useState<Document[]>([]);
   const [stats, setStats] = useState<DocumentStats | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [documentError, setDocumentError] = useState<string | null>(null);
   const [isStatsLoading, setIsStatsLoading] = useState(true);
+  const [statsError, setStatsError] = useState<string | null>(null);
   const [isOpen, setIsOpen] = useState(false);
-
-  const userId = parseInt(localStorage.getItem('userId') ?? '0', 10);
-
-  let userName = 'guest';
-  const name = localStorage.getItem('userName');
-  if (name) userName = name;
+  const [isCreating, setIsCreating] = useState(false);
 
   const fetchDocuments = useCallback(async () => {
     try {
       setIsLoading(true);
-      const docs = await invoke<Document[]>('get_all_documents', { userId });
+      setDocumentError(null);
+      const docs = await invoke<Document[]>('get_all_documents');
       setDocuments(docs);
     } catch (error) {
       console.error('Error fetching documents:', error);
-      toast.error('Failed to fetch documents');
+      setDocumentError('Failed to fetch documents');
     } finally {
       setIsLoading(false);
     }
-  }, [userId]);
+  }, []);
 
   const fetchStats = useCallback(async () => {
     try {
       setIsStatsLoading(true);
-      const s = await invoke<DocumentStats>('get_document_stats', { userId });
+      setStatsError(null);
+      const s = await invoke<DocumentStats>('get_document_stats');
       setStats(s);
     } catch (error) {
       console.error('Error fetching stats:', error);
-      toast.error('Failed to fetch stats');
+      setStatsError('Failed to fetch document totals');
     } finally {
       setIsStatsLoading(false);
     }
-  }, [userId]);
+  }, []);
 
   const refresh = useCallback(() => {
     fetchDocuments();
@@ -58,7 +61,9 @@ export function HomePage() {
   }, [refresh]);
 
   const handleSubmit = async (formData: DocumentFormData, resetForm: () => void) => {
+    if (isCreating) return;
     try {
+      setIsCreating(true);
       await invoke('create_document', {
         payload: {
           vehicleNumber: formData.vehicleNumber,
@@ -66,7 +71,6 @@ export function HomePage() {
           issueDate: formData.issueDate,
           expirationDate: formData.expirationDate,
           documentType: formData.documentType || null,
-          userId,
         },
       });
 
@@ -77,6 +81,8 @@ export function HomePage() {
     } catch (error) {
       console.error('Error uploading document: %s', error);
       toast.error('Failed to upload document');
+    } finally {
+      setIsCreating(false);
     }
   };
 
@@ -87,6 +93,15 @@ export function HomePage() {
     );
     return daysToExpire <= 30 && daysToExpire > 0;
   });
+
+  const handleLogout = async () => {
+    try {
+      await onLogout();
+    } catch (error) {
+      console.error('Unable to sign out:', error);
+      toast.error('Unable to sign out');
+    }
+  };
 
   return (
     <div>
@@ -104,7 +119,7 @@ export function HomePage() {
             </Link>
 
             <div className='flex items-center space-x-4'>
-              <p className='dark:text-gray-300'>Welcome back, {userName}</p>
+              <p className='dark:text-gray-300'>Welcome back, {user.firstName}</p>
               <div className='w-10 h-10 overflow-hidden bg-gray-100 rounded-full dark:bg-gray-600 flex items-center justify-center'>
                 <svg
                   className='w-8 h-8 text-gray-400'
@@ -119,6 +134,13 @@ export function HomePage() {
                   ></path>
                 </svg>
               </div>
+              <button
+                type='button'
+                onClick={handleLogout}
+                className='rounded-lg border border-gray-600 px-3 py-1.5 text-sm text-white hover:bg-gray-800'
+              >
+                Sign out
+              </button>
             </div>
           </div>
         </nav>
@@ -127,7 +149,13 @@ export function HomePage() {
       <div className='p-4 bg-gray-50 font-sans pb-20'>
         <div className='w-full max-w-7xl mx-auto'>
           {isStatsLoading && <p>Loading stats...</p>}
-          {!isStatsLoading && stats && (
+          {!isStatsLoading && statsError && (
+            <div role='alert' className='rounded-lg bg-white p-4 text-red-700'>
+              {statsError}{' '}
+              <button type='button' onClick={fetchStats} className='underline'>Retry</button>
+            </div>
+          )}
+          {!isStatsLoading && !statsError && stats && (
             <Stats
               totalDocuments={stats.totalDocuments}
               expiredDocs={stats.expiredDocs}
@@ -150,10 +178,16 @@ export function HomePage() {
               </div>
             )}
 
-            {!isLoading && (
+            {!isLoading && documentError && (
+              <div role='alert' className='p-6 text-center text-red-700'>
+                <p>{documentError}</p>
+                <button type='button' onClick={refresh} className='mt-3 rounded-lg bg-black px-4 py-2 text-white'>Retry</button>
+              </div>
+            )}
+
+            {!isLoading && !documentError && (
               <TableWithPagination
                 data={documents}
-                userId={userId}
                 onRefresh={refresh}
               />
             )}
@@ -183,7 +217,7 @@ export function HomePage() {
 
             {/* Form Content */}
             <div className='p-4 overflow-y-auto h-full'>
-              <UploadForm handleFormSubmit={handleSubmit} />
+              <UploadForm handleFormSubmit={handleSubmit} isSubmitting={isCreating} />
             </div>
           </div>
           {/* Backdrop */}

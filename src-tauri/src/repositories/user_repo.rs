@@ -24,6 +24,27 @@ pub fn find_user_by_email(conn: &Connection, email: &str) -> Result<Option<User>
     }
 }
 
+pub fn find_user_by_id(conn: &Connection, id: i32) -> Result<Option<User>> {
+    let mut statement = conn.prepare(
+        "SELECT id, first_name, last_name, email, password, created_at, updated_at
+         FROM users WHERE id = ?1",
+    )?;
+    let mut rows = statement.query([id])?;
+    if let Some(row) = rows.next()? {
+        Ok(Some(User {
+            id: row.get(0)?,
+            first_name: row.get(1)?,
+            last_name: row.get(2)?,
+            email: row.get(3)?,
+            password: row.get(4)?,
+            created_at: row.get(5)?,
+            updated_at: row.get(6)?,
+        }))
+    } else {
+        Ok(None)
+    }
+}
+
 pub fn update_password(conn: &Connection, id: i32, password: &str) -> Result<()> {
     conn.execute(
         "UPDATE users SET password = ?1, updated_at = CURRENT_TIMESTAMP WHERE id = ?2",

@@ -1,8 +1,28 @@
 use crate::db::connection::get_connection;
 use crate::models::user::User;
 use crate::repositories::user_repo;
+use crate::session::Session;
 use bcrypt::{hash, verify, DEFAULT_COST};
 use rusqlite::Connection;
+use serde::Serialize;
+use tauri::State;
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CurrentUser {
+    id: i32,
+    first_name: String,
+}
+
+fn current_user(conn: &Connection, id: i32) -> Result<CurrentUser, String> {
+    let user = user_repo::find_user_by_id(conn, id)
+        .map_err(|e| format!("Database error: {e}"))?
+        .ok_or("User not found")?;
+    Ok(CurrentUser {
+        id,
+        first_name: user.first_name,
+    })
+}
 
 fn authenticate(conn: &Connection, email: &str, password: &str) -> Result<i32, String> {
     let user = user_repo::find_user_by_email(conn, email)
@@ -58,11 +78,44 @@ fn create_account(
 }
 
 #[tauri::command]
-pub fn login(app: tauri::AppHandle, email: String, password: String) -> Result<String, String> {
+pub fn login(
+    app: tauri::AppHandle,
+    session: State<'_, Session>,
+    email: String,
+    password: String,
+) -> Result<CurrentUser, String> {
     let conn = get_connection(&app);
 
     let id = authenticate(&conn, email.trim(), &password)?;
-    Ok(format!("token_for_user_{id}"))
+    let user = current_user(&conn, id)?;
+    session.sign_in(id)?;
+    Ok(user)
+}
+
+#[tauri::command]
+pub fn get_current_user(
+    app: tauri::AppHandle,
+    session: State<'_, Session>,
+) -> Result<Option<CurrentUser>, String> {
+    let Some(id) = session.current_user_id()? else {
+        return Ok(None);
+    };
+    let conn = get_connection(&app);
+    match user_repo::find_user_by_id(&conn, id).map_err(|e| format!("Database error: {e}"))? {
+        Some(user) => Ok(Some(CurrentUser {
+            id,
+            first_name: user.first_name,
+        })),
+        None => {
+            session.sign_out()?;
+            Ok(None)
+        }
+    }
+}
+
+#[tauri::command]
+pub fn logout(session: State<'_, Session>) -> Result<(), String> {
+    session.sign_out()
 }
 
 #[tauri::command]

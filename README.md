@@ -1,8 +1,9 @@
 # DocAlert Tauri prototype
 
-This is the Rust and Tauri desktop prototype. It currently contains login and
-signup screens, plus document commands and an unfinished home screen. It is not
-ready to replace the Electron release or open an existing DocAlert database.
+This is the Rust and Tauri desktop prototype. It supports signup, sign-in,
+sign-out, and a home screen with document totals, upcoming expirations, and
+document create, edit, and delete actions. CSV import/export, desktop alerts,
+licensing, and updates still need to move over before it can replace Electron.
 
 ## Local setup
 
