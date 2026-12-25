@@ -30,6 +30,20 @@ yarn build:tauri
 builds the desktop application and requires the platform's Tauri build tools
 and an update signing key (see below).
 
+## Windows installer from GitHub Actions
+
+Push a `work/` branch to this repository. The **Windows installer** workflow
+builds an NSIS `.exe` on a Windows runner, so no Rust or C++ build tools are
+needed on your Windows PC. Download the `DocAlert-Windows-NSIS-*` artifact from
+the completed run's **Artifacts** section in GitHub Actions. The workflow does
+not publish a GitHub release or change the `main` branch.
+
+Without repository secret `TAURI_SIGNING_PRIVATE_KEY`, the workflow builds an
+installer without an update signature. For signed updater artifacts, set that
+secret to the private key matching the public key in `tauri.conf.json` and,
+if the key has a password, set `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`. Never
+commit the private key. This workflow does not code sign the Windows installer.
+
 ## Reminders
 
 While signed in with the home screen open, the app checks for documents expiring
