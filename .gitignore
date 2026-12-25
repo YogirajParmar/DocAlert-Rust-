@@ -17,6 +17,8 @@ dist-ssr
 # Local application data
 *.sqlite
 *.sqlite-*
+.local-release/
+__pycache__/
 
 # Editor directories and files
 .vscode/*

@@ -77,6 +77,42 @@ fn create_account(
     user_repo::create_user(conn, &user).map_err(|e| format!("Failed to create user: {e}"))
 }
 
+fn change_account_password(
+    conn: &Connection,
+    id: i32,
+    current: &str,
+    next: &str,
+) -> Result<(), String> {
+    if next.len() < 8 {
+        return Err("New password must be at least 8 characters".into());
+    }
+    let user = user_repo::find_user_by_id(conn, id)
+        .map_err(|e| format!("Database error: {e}"))?
+        .ok_or("User not found")?;
+    let matches = if user.password.starts_with("$2") {
+        verify(current, &user.password).unwrap_or(false)
+    } else {
+        !user.password.is_empty() && user.password == current
+    };
+    if !matches {
+        return Err("Current password is incorrect".into());
+    }
+    let next_hash = hash(next, DEFAULT_COST).map_err(|e| e.to_string())?;
+    user_repo::update_password(conn, id, &next_hash)
+        .map_err(|e| format!("Failed to change password: {e}"))
+}
+
+#[tauri::command]
+pub fn change_password(
+    app: tauri::AppHandle,
+    session: State<'_, Session>,
+    current_password: String,
+    new_password: String,
+) -> Result<(), String> {
+    let id = session.current_user_id()?.ok_or("Please sign in")?;
+    change_account_password(&get_connection(&app), id, &current_password, &new_password)
+}
+
 #[tauri::command]
 pub fn login(
     app: tauri::AppHandle,
@@ -135,7 +171,7 @@ pub fn signup(
 
 #[cfg(test)]
 mod tests {
-    use super::{authenticate, create_account};
+    use super::{authenticate, change_account_password, create_account};
     use crate::db::migrations::migrate;
     use crate::repositories::user_repo;
     use rusqlite::Connection;
@@ -162,6 +198,28 @@ mod tests {
             id as i32
         );
         assert!(authenticate(&conn, "new@example.test", "wrong").is_err());
+    }
+
+    #[test]
+    fn password_change_requires_current_password() {
+        let mut conn = Connection::open_in_memory().unwrap();
+        migrate(&mut conn).unwrap();
+        let id = create_account(
+            &conn,
+            "New".into(),
+            "User".into(),
+            "new@example.test".into(),
+            "secret123".into(),
+        )
+        .unwrap() as i32;
+        assert!(change_account_password(&conn, id, "wrong", "newsecret123").is_err());
+        assert!(change_account_password(&conn, id, "secret123", "short").is_err());
+        assert!(change_account_password(&conn, id, "secret123", "newsecret123").is_ok());
+        assert!(authenticate(&conn, "new@example.test", "secret123").is_err());
+        assert_eq!(
+            authenticate(&conn, "new@example.test", "newsecret123").unwrap(),
+            id
+        );
     }
 
     #[test]

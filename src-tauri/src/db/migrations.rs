@@ -180,6 +180,15 @@ pub fn migrate(conn: &mut Connection) -> MigrationResult<()> {
             );",
         )?;
 
+        tx.execute_batch(
+            "CREATE TABLE IF NOT EXISTS reminder_log (
+                user_id INTEGER NOT NULL,
+                document_id INTEGER NOT NULL,
+                reminded_on TEXT NOT NULL,
+                PRIMARY KEY (user_id, document_id, reminded_on)
+            );",
+        )?;
+
         if should_copy_pucs {
             let fields = columns(&tx, "pucs")?;
             if !has_columns(
@@ -222,7 +231,7 @@ pub fn migrate(conn: &mut Connection) -> MigrationResult<()> {
                 "Database has broken document ownership references; database left unchanged".into(),
             );
         }
-        tx.pragma_update(None, "user_version", 1)?;
+        tx.pragma_update(None, "user_version", 2)?;
         tx.commit()?;
         Ok(())
     })();

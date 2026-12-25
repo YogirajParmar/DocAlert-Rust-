@@ -6,6 +6,9 @@ import { TableWithPagination } from './table';
 import { UploadForm } from './upload-form';
 import { WarningCards } from './warning-cards';
 import { Stats } from './stats';
+import { CsvModal } from './csv-modal';
+import { ChangePasswordModal } from './change-password-modal';
+import { UpdateControl } from './update-control';
 import toast from 'react-hot-toast';
 import type { Document, DocumentFormData, DocumentStats } from './types';
 import type { CurrentUser } from '../../lib/current-user';
@@ -22,6 +25,8 @@ export function HomePage({ user, onLogout }: {
   const [statsError, setStatsError] = useState<string | null>(null);
   const [isOpen, setIsOpen] = useState(false);
   const [isCreating, setIsCreating] = useState(false);
+  const [csvTab, setCsvTab] = useState<'export' | 'import' | null>(null);
+  const [showPassword, setShowPassword] = useState(false);
 
   const fetchDocuments = useCallback(async () => {
     try {
@@ -59,6 +64,16 @@ export function HomePage({ user, onLogout }: {
   useEffect(() => {
     refresh();
   }, [refresh]);
+
+  useEffect(() => {
+    const remind = () => {
+      invoke<{ sent: number; enabled: boolean }>('send_due_reminders')
+        .catch((error) => console.error('Unable to send expiry reminders:', error));
+    };
+    remind();
+    const timer = window.setInterval(remind, 60 * 60 * 1000);
+    return () => window.clearInterval(timer);
+  }, []);
 
   const handleSubmit = async (formData: DocumentFormData, resetForm: () => void) => {
     if (isCreating) return;
@@ -136,6 +151,13 @@ export function HomePage({ user, onLogout }: {
               </div>
               <button
                 type='button'
+                onClick={() => setShowPassword(true)}
+                className='rounded-lg border border-gray-600 px-3 py-1.5 text-sm text-white hover:bg-gray-800'
+              >
+                Change password
+              </button>
+              <button
+                type='button'
                 onClick={handleLogout}
                 className='rounded-lg border border-gray-600 px-3 py-1.5 text-sm text-white hover:bg-gray-800'
               >
@@ -192,6 +214,12 @@ export function HomePage({ user, onLogout }: {
               />
             )}
           </div>
+          <div className='mt-3 flex w-full max-w-7xl justify-end gap-3'>
+            <button type='button' onClick={() => setCsvTab('export')}
+              className='rounded-lg bg-gray-900 px-4 py-2 text-sm font-medium text-white'>Export CSV</button>
+            <button type='button' onClick={() => setCsvTab('import')}
+              className='rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-900'>Import CSV</button>
+          </div>
           {/* Floating Action Button */}
           <button
             onClick={() => setIsOpen(true)}
@@ -229,6 +257,9 @@ export function HomePage({ user, onLogout }: {
           )}
         </div>
       </div>
+      <UpdateControl />
+      {csvTab && <CsvModal initialTab={csvTab} onClose={() => setCsvTab(null)} onImported={refresh} />}
+      {showPassword && <ChangePasswordModal onClose={() => setShowPassword(false)} />}
     </div>
   );
 }
