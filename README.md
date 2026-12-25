@@ -29,8 +29,13 @@ builds the desktop application and requires the platform's Tauri build tools.
 
 ## Data during development
 
-The prototype stores `database.sqlite` in Tauri's app data directory. Local
-SQLite databases and related journal files are ignored by Git. Existing
-prototype databases in this source folder are not moved automatically. The
-prototype schema differs from the Electron app's schema; migration work is
-required before using existing user data.
+The prototype stores `database.sqlite` in Tauri's app data directory. On macOS,
+that is `~/Library/Application Support/com.yogirajsinhparmar.docalert/`.
+The `database.sqlite` file in this source folder is not opened by the current
+build or imported automatically.
+
+At startup, known older database layouts are backed up in the same app data
+directory and migrated. The Electron layout's users and documents retain their
+IDs and data. An early prototype layout had no passwords; accounts from that
+layout still need a password reset before they can sign in. Local SQLite files
+and their journals are ignored by Git.

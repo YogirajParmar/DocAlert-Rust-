@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { tauriInvoke } from '../lib/tauri';
 
 export const SignUp = () => {
@@ -10,34 +11,29 @@ export const SignUp = () => {
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
-
-  const [_, setToken] = useState<string | null>(null);
+  const [success, setSuccess] = useState(false);
 
   const handleSignUp = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setLoading(true);
+    setError('');
 
     try {
-      const result = await tauriInvoke<string>('signup', {
+      await tauriInvoke<string>('signup', {
         email,
         password,
         firstName,
         lastName,
       });
-      setLoading(false);
-
-      // save auth token
-      setToken(result as string);
-
-      // navigate to home
-      //   navigate('/home');
+      setSuccess(true);
     } catch (error: any) {
-      console.log('Error occured: ', error);
       const message =
         typeof error === 'string'
           ? error
           : error?.message || error?.data?.error || 'Signup failed';
       setError(message);
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -131,6 +127,11 @@ export const SignUp = () => {
             </div>
 
             {error && <div className='text-red-500 text-sm'>{error}</div>}
+            {success && (
+              <div className='text-green-700 text-sm'>
+                Account created. <Link to='/' className='underline'>Sign in</Link>
+              </div>
+            )}
 
             <div className='w-4/5 mx-auto pt-6'>
               <button
@@ -138,7 +139,7 @@ export const SignUp = () => {
                 className={`w-full py-4 bg-black text-white font-semibold rounded-full transition-colors hover:bg-gray-800 ${
                   loading ? 'opacity-70 cursor-not-allowed' : 'cursor-pointer'
                 }`}
-                disabled={loading}
+                disabled={loading || success}
               >
                 {loading ? 'Signing up...' : 'Sign up'}
               </button>

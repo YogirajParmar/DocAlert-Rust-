@@ -9,7 +9,7 @@ use commands::doc_commands::{
     update_document,
 };
 use db::connection::get_connection;
-use db::migrations::create_tables;
+use db::migrations::migrate;
 
 #[tauri::command]
 fn greet(name: &str) -> String {
@@ -21,10 +21,10 @@ pub fn run() {
     tauri::Builder::default()
         .setup(|app| {
             // Database connection
-            let conn = get_connection(&app.handle());
+            let mut conn = get_connection(&app.handle());
 
             // Migrations
-            create_tables(&conn);
+            migrate(&mut conn)?;
 
             Ok(())
         })

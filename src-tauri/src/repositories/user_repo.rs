@@ -1,29 +1,11 @@
 use crate::models::user::User;
 use rusqlite::{Connection, Result};
 
-// pub fn get_all_users(conn: &Connection) -> Result<Vec<User>> {
-//     let mut stmt = conn.prepare("SELECT id, first_name, last_name, email, password, created_at, updated_at FROM users")?;
-//     let user_iter = stmt.query_map([], |row| {
-//         Ok(User {
-//             id: row.get(0)?,
-//             first_name: row.get(1)?,
-//             last_name: row.get(2)?,
-//             email: row.get(3)?,
-//             password: row.get(4)?,
-//             created_at: row.get(5)?,
-//             updated_at: row.get(6)?,
-//         })
-//     })?;
-
-//     let mut users = Vec::new();
-//     for user in user_iter {
-//         users.push(user?);
-//     }
-//     Ok(users)
-// }
-
 pub fn find_user_by_email(conn: &Connection, email: &str) -> Result<Option<User>> {
-    let mut stmt = conn.prepare("SELECT * FROM USERS WHERE email = ?1")?;
+    let mut stmt = conn.prepare(
+        "SELECT id, first_name, last_name, email, password, created_at, updated_at
+         FROM users WHERE email = ?1",
+    )?;
 
     let mut rows = stmt.query([email])?;
 
@@ -40,6 +22,14 @@ pub fn find_user_by_email(conn: &Connection, email: &str) -> Result<Option<User>
     } else {
         Ok(None)
     }
+}
+
+pub fn update_password(conn: &Connection, id: i32, password: &str) -> Result<()> {
+    conn.execute(
+        "UPDATE users SET password = ?1, updated_at = CURRENT_TIMESTAMP WHERE id = ?2",
+        (password, id),
+    )?;
+    Ok(())
 }
 
 pub fn create_user(conn: &Connection, user: &User) -> Result<i64, rusqlite::Error> {
