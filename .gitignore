@@ -11,6 +11,12 @@ node_modules
 dist
 dist-ssr
 *.local
+.env
+.env.*
+
+# Local application data
+*.sqlite
+*.sqlite-*
 
 # Editor directories and files
 .vscode/*

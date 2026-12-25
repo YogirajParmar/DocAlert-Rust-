@@ -6,8 +6,6 @@ use crate::repositories::user_repo;
 
 #[tauri::command]
 pub fn login(app: tauri::AppHandle, email: String, password: String) -> Result<String, String> {
-    println!("login command received: {} / {}", email, password);
-
     let conn = get_connection(&app);
 
     let user = user_repo::find_user_by_email(&conn, &email).map_err(|_| "Database error")?;

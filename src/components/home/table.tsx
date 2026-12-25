@@ -1,15 +1,19 @@
-import React, { useState } from 'react';
+import { useState, type ChangeEvent, type FormEvent } from 'react';
 import { invoke } from '@tauri-apps/api/core';
 import toast from 'react-hot-toast';
+import type { Document } from './types';
+
+type SortColumn = 'serialNumber' | 'documentType' | 'vehicleType' |
+  'vehicleNumber' | 'issueDate' | 'expirationDate' | 'status';
 
 export const TableWithPagination = ({ data, userId, onRefresh, rowsPerPage = 10 }: {
-  data: any[];
+  data: Document[];
   userId: number;
   onRefresh: () => void;
   rowsPerPage?: number;
 }) => {
   const [currentPage, setCurrentPage] = useState(1);
-  const [sortColumn, setSortColumn] = useState(null);
+  const [sortColumn, setSortColumn] = useState<SortColumn | null>(null);
   const [sortDirection, setSortDirection] = useState('asc'); // 'asc' or 'desc'
   const [searchTerm, setSearchTerm] = useState('');
 
@@ -17,9 +21,9 @@ export const TableWithPagination = ({ data, userId, onRefresh, rowsPerPage = 10 
 
   // Modal states
   const [isUpdateModalOpen, setIsUpdateModalOpen] = useState(false);
-  const [selectedDocument, setSelectedDocument] = useState(null);
+  const [selectedDocument, setSelectedDocument] = useState<Document | null>(null);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
-  const [documentToDelete, setDocumentToDelete] = useState(null);
+  const [documentToDelete, setDocumentToDelete] = useState<Document | null>(null);
 
   // Form state for update
   const [updateFormData, setUpdateFormData] = useState({
@@ -30,7 +34,7 @@ export const TableWithPagination = ({ data, userId, onRefresh, rowsPerPage = 10 
     expirationDate: '',
   });
 
-  const getStatusValue = (doc) => {
+  const getStatusValue = (doc: Document) => {
     const expired = isDocumentExpired(doc.expirationDate);
     const expiringSoon = isDocumentExpiringSoon(doc.expirationDate);
 
@@ -40,10 +44,10 @@ export const TableWithPagination = ({ data, userId, onRefresh, rowsPerPage = 10 
   };
 
   // Handle update button click
-  const handleUpdateClick = (document) => {
+  const handleUpdateClick = (document: Document) => {
     setSelectedDocument(document);
     setUpdateFormData({
-      documentType: document.documentType,
+      documentType: document.documentType ?? '',
       vehicleType: document.vehicleType,
       vehicleNumber: document.vehicleNumber,
       issueDate: document.issueDate.split('T')[0], // Convert to YYYY-MM-DD format
@@ -53,9 +57,9 @@ export const TableWithPagination = ({ data, userId, onRefresh, rowsPerPage = 10 
   };
 
   // Handle update form submission
-  const handleUpdateSubmit = async (e) => {
+  const handleUpdateSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (isSubmitting) return;
+    if (isSubmitting || !selectedDocument) return;
     try {
       setIsSubmitting(true);
       await invoke('update_document', {
@@ -83,14 +87,14 @@ export const TableWithPagination = ({ data, userId, onRefresh, rowsPerPage = 10 
   };
 
   // Handle delete button click
-  const handleDeleteClick = (document) => {
+  const handleDeleteClick = (document: Document) => {
     setDocumentToDelete(document);
     setShowDeleteConfirm(true);
   };
 
   // Handle delete confirmation
   const handleDeleteConfirm = async () => {
-    if (isSubmitting) return;
+    if (isSubmitting || !documentToDelete) return;
     try {
       setIsSubmitting(true);
       await invoke('delete_document', {
@@ -116,12 +120,12 @@ export const TableWithPagination = ({ data, userId, onRefresh, rowsPerPage = 10 
   };
 
   // Handle search input change
-  const handleSearchChange = (e) => {
+  const handleSearchChange = (e: ChangeEvent<HTMLInputElement>) => {
     setSearchTerm(e.target.value);
     setCurrentPage(1); // Reset to first page when searching
   };
 
-  const handleSort = (column) => {
+  const handleSort = (column: SortColumn) => {
     console.log('Sorting by column:', column);
     console.log('Sort column:', sortColumn);
 
@@ -163,8 +167,8 @@ export const TableWithPagination = ({ data, userId, onRefresh, rowsPerPage = 10 
         bValue = b.id;
         break;
       default: // For text fields: vehicleNumber, vehicleType, documentType
-        aValue = a[sortColumn].toLowerCase();
-        bValue = b[sortColumn].toLowerCase();
+        aValue = (a[sortColumn] ?? '').toLowerCase();
+        bValue = (b[sortColumn] ?? '').toLowerCase();
         break;
     }
 
@@ -179,7 +183,7 @@ export const TableWithPagination = ({ data, userId, onRefresh, rowsPerPage = 10 
   const currentData = sortedData.slice(startIndex, startIndex + rowsPerPage);
 
   // Pagination helpers
-  const goToPage = (page) => {
+  const goToPage = (page: number) => {
     if (page >= 1 && page <= totalPages) {
       setCurrentPage(page);
     }
@@ -187,8 +191,8 @@ export const TableWithPagination = ({ data, userId, onRefresh, rowsPerPage = 10 
 
   const getVisiblePages = () => {
     const delta = 2;
-    const range = [];
-    const rangeWithDots = [];
+    const range: number[] = [];
+    const rangeWithDots: Array<number | string> = [];
 
     for (
       let i = Math.max(2, currentPage - delta);
@@ -344,7 +348,7 @@ export const TableWithPagination = ({ data, userId, onRefresh, rowsPerPage = 10 
     );
   }
 
-  const renderSortIndicator = (column) => {
+  const renderSortIndicator = (column: SortColumn) => {
     if (sortColumn === column) {
       return sortDirection === 'asc' ? '▲' : '▼';
     }
@@ -789,8 +793,7 @@ export const TableWithPagination = ({ data, userId, onRefresh, rowsPerPage = 10 
               {/* Submit Button */}
               <div className='mb-5'>
                 <button
-                  type='button'
-                  onClick={handleUpdateSubmit}
+                  type='submit'
                   className='inline-flex items-center px-3 py-2 text-sm font-small text-gray-500 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 hover:text-gray-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-150'
                   disabled={Object.values(updateFormData).some(
                     (value) => value == ''
@@ -878,18 +881,18 @@ export const TableWithPagination = ({ data, userId, onRefresh, rowsPerPage = 10 
   );
 };
 
-export const formatDate = (date) => {
+export const formatDate = (date: string) => {
   const newDate = new Date(date);
   return `${newDate.getDate()}/${newDate.getMonth() + 1}/${newDate.getFullYear()}`;
 };
 
-const isDocumentExpired = (expirationDate) => {
+const isDocumentExpired = (expirationDate: string) => {
   const today = new Date();
   const expiry = new Date(expirationDate);
   return expiry < today;
 };
 
-const isDocumentExpiringSoon = (expirationDate) => {
+const isDocumentExpiringSoon = (expirationDate: string) => {
   const today = new Date();
   const expiry = new Date(expirationDate);
   const thirtyDaysFromNow = new Date();

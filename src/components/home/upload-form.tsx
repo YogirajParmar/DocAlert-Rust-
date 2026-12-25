@@ -1,8 +1,9 @@
-import React from 'react';
-
 import { useState } from 'react';
+import type { DocumentFormData } from './types';
 
-export const UploadForm = ({ handleFormSubmit }) => {
+export const UploadForm = ({ handleFormSubmit }: {
+  handleFormSubmit: (data: DocumentFormData, resetForm: () => void) => void;
+}) => {
   const [formData, setFormData] = useState({
     documentType: '',
     vehicleNumber: '',

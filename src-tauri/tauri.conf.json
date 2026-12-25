@@ -1,6 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "docalert",
+  "productName": "DocAlert",
   "version": "0.1.0",
   "identifier": "com.yogirajsinhparmar.docalert",
   "build": {
@@ -12,7 +12,7 @@
   "app": {
     "windows": [
       {
-        "title": "docalert",
+        "title": "DocAlert",
         "width": 800,
         "height": 600
       }

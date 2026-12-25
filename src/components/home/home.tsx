@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import { invoke } from '@tauri-apps/api/core';
 
@@ -7,26 +7,7 @@ import { UploadForm } from './upload-form';
 import { WarningCards } from './warning-cards';
 import { Stats } from './stats';
 import toast from 'react-hot-toast';
-
-interface Document {
-  id: number;
-  vehicleNumber: string;
-  vehicleType: string;
-  issueDate: string;
-  expirationDate: string;
-  documentType?: string;
-  userId: number;
-  deleted: boolean;
-  deletedAt?: string;
-  createdAt?: string;
-  updatedAt?: string;
-}
-
-interface DocumentStats {
-  totalDocuments: number;
-  expiredDocs: number;
-  expiringThisMonth: number;
-}
+import type { Document, DocumentFormData, DocumentStats } from './types';
 
 export function HomePage() {
   const [documents, setDocuments] = useState<Document[]>([]);
@@ -76,13 +57,7 @@ export function HomePage() {
     refresh();
   }, [refresh]);
 
-  const handleSubmit = async (formData: {
-    vehicleNumber: string;
-    vehicleType: string;
-    issueDate: string;
-    expirationDate: string;
-    documentType: string;
-  }, resetForm: () => void) => {
+  const handleSubmit = async (formData: DocumentFormData, resetForm: () => void) => {
     try {
       await invoke('create_document', {
         payload: {
@@ -155,7 +130,7 @@ export function HomePage() {
           {!isStatsLoading && stats && (
             <Stats
               totalDocuments={stats.totalDocuments}
-              expieredDocs={stats.expiredDocs}
+              expiredDocs={stats.expiredDocs}
               expiringThisMonth={stats.expiringThisMonth}
             />
           )}

@@ -1,7 +1,7 @@
-import React from 'react';
 import { formatDate } from './table';
+import type { Document } from './types';
 
-export const WarningCards = ({ documents }) => {
+export const WarningCards = ({ documents }: { documents: Document[] }) => {
   return (
     <div className='p-4'>
       <h2 className='text-lg font-semibold mb-3'>Expiring within next 30 days</h2>

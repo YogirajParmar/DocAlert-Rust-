@@ -18,13 +18,6 @@ export const SignUp = () => {
     setLoading(true);
 
     try {
-      console.log('Invoking signup with: ', {
-        email,
-        password,
-        firstName,
-        lastName,
-      });
-
       const result = await tauriInvoke<string>('signup', {
         email,
         password,

@@ -1,7 +1,36 @@
-# Tauri + React + Typescript
+# DocAlert Tauri prototype
 
-This template should help get you started developing with Tauri, React and Typescript in Vite.
+This is the Rust and Tauri desktop prototype. It currently contains login and
+signup screens, plus document commands and an unfinished home screen. It is not
+ready to replace the Electron release or open an existing DocAlert database.
 
-## Recommended IDE Setup
+## Local setup
 
-- [VS Code](https://code.visualstudio.com/) + [Tauri](https://marketplace.visualstudio.com/items?itemName=tauri-apps.tauri-vscode) + [rust-analyzer](https://marketplace.visualstudio.com/items?itemName=rust-lang.rust-analyzer)
+Install Node.js, Yarn 1, Rust, and the platform prerequisites for Tauri 2.
+Use Yarn for this repository; `yarn.lock` is the dependency lockfile.
+
+```sh
+yarn install --frozen-lockfile
+yarn dev:tauri
+```
+
+`yarn dev` starts only the Vite frontend. Rust commands need `yarn dev:tauri`.
+
+## Checks and build
+
+```sh
+yarn build
+cargo check --locked --manifest-path src-tauri/Cargo.toml
+yarn build:tauri
+```
+
+`yarn build` checks TypeScript and builds the frontend. `yarn build:tauri`
+builds the desktop application and requires the platform's Tauri build tools.
+
+## Data during development
+
+The prototype stores `database.sqlite` in Tauri's app data directory. Local
+SQLite databases and related journal files are ignored by Git. Existing
+prototype databases in this source folder are not moved automatically. The
+prototype schema differs from the Electron app's schema; migration work is
+required before using existing user data.
