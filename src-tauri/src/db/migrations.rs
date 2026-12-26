@@ -79,6 +79,10 @@ fn backup_database(conn: &Connection, path: &Path) -> MigrationResult<()> {
     let backup_name = format!("database.pre-migration-{stamp}.sqlite");
     let backup = path.with_file_name(backup_name);
     conn.execute("VACUUM INTO ?1", params![backup.to_string_lossy().as_ref()])?;
+    tauri_plugin_log::log::info!(
+        "Saved pre-migration database backup at {}",
+        backup.display()
+    );
     Ok(())
 }
 

@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { invoke } from '@tauri-apps/api/core';
+import { tauriInvoke } from '../../lib/tauri';
 import toast from 'react-hot-toast';
 
 export function ChangePasswordModal({ onClose }: { onClose: () => void }) {
@@ -18,7 +18,7 @@ export function ChangePasswordModal({ onClose }: { onClose: () => void }) {
     setBusy(true);
     setError('');
     try {
-      await invoke('change_password', { currentPassword, newPassword });
+      await tauriInvoke('change_password', { currentPassword, newPassword });
       toast.success('Password changed');
       onClose();
     } catch (cause) {

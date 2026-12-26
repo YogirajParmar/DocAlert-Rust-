@@ -1,5 +1,5 @@
 import { useState, type ChangeEvent, type FormEvent } from 'react';
-import { invoke } from '@tauri-apps/api/core';
+import { tauriInvoke } from '../../lib/tauri';
 import toast from 'react-hot-toast';
 import type { Document } from './types';
 
@@ -61,7 +61,7 @@ export const TableWithPagination = ({ data, onRefresh, rowsPerPage = 10 }: {
     if (isSubmitting || !selectedDocument) return;
     try {
       setIsSubmitting(true);
-      await invoke('update_document', {
+      await tauriInvoke('update_document', {
         id: selectedDocument.id,
         payload: {
           vehicleNumber: updateFormData.vehicleNumber,
@@ -76,8 +76,7 @@ export const TableWithPagination = ({ data, onRefresh, rowsPerPage = 10 }: {
       setSelectedDocument(null);
       toast.success('Document updated successfully!');
       onRefresh();
-    } catch (error) {
-      console.error('Error updating document:', error);
+    } catch {
       toast.error('Failed to update document');
     } finally {
       setIsSubmitting(false);
@@ -95,15 +94,14 @@ export const TableWithPagination = ({ data, onRefresh, rowsPerPage = 10 }: {
     if (isSubmitting || !documentToDelete) return;
     try {
       setIsSubmitting(true);
-      await invoke('delete_document', {
+      await tauriInvoke('delete_document', {
         id: documentToDelete.id,
       });
       setShowDeleteConfirm(false);
       setDocumentToDelete(null);
       toast.success('Document deleted successfully!');
       onRefresh();
-    } catch (error) {
-      console.error('Error deleting document:', error);
+    } catch {
       toast.error('Failed to delete document');
     } finally {
       setIsSubmitting(false);

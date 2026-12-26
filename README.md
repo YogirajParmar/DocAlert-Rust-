@@ -80,15 +80,36 @@ Upload the bundle, its `.sig` file, and `latest.json` as assets of that GitHub
 release. Add one `--asset` per platform to include all supported builds in the
 feed. The public verification key is configured in `src-tauri/tauri.conf.json`.
 
-## Data during development
+## Persistent database
 
-The prototype stores `database.sqlite` in Tauri's app data directory. On macOS,
-that is `~/Library/Application Support/com.yogirajsinhparmar.docalert/`.
-The `database.sqlite` file in this source folder is not opened by the current
-build or imported automatically.
+The Rust app now opens Electron's existing `database.sqlite` in the per-user
+DocAlert data directory. On macOS this is
+`~/Library/Application Support/docalert/database.sqlite`; on Windows it is
+`%APPDATA%\docalert\database.sqlite`. The database is outside the installation
+directory, so replacing or updating the app preserves it.
 
-At startup, known older database layouts are backed up in the same app data
-directory and migrated. The Electron layout's users and documents retain their
-IDs and data. An early prototype layout had no passwords; accounts from that
-layout still need a password reset before they can sign in. Local SQLite files
-and their journals are ignored by Git.
+If there is no Electron database but an earlier Rust build created one under
+`com.yogirajsinhparmar.docalert`, the app takes a consistent SQLite snapshot
+into the Electron location. The old Rust file is retained. If both files exist,
+the Electron file takes precedence and neither file is overwritten. The source
+folder's `database.sqlite` is not used.
+
+At first startup, known older schemas are backed up as
+`database.pre-migration-*.sqlite` beside the active database and migrated in
+place. User and document IDs and records are preserved. This schema upgrade is
+intended for the Rust app; keep the backup if you need to return to Electron.
+Close Electron before the Rust app's first launch, and do not run both against
+the same database after migration.
+Local SQLite files and their journals are ignored by Git.
+
+## Persistent logs
+
+The app writes startup, database, and command errors to `docalert.log` in
+Tauri's app log directory:
+
+- macOS: `~/Library/Logs/com.yogirajsinhparmar.docalert/docalert.log`
+- Windows: `%LOCALAPPDATA%\com.yogirajsinhparmar.docalert\logs\docalert.log`
+
+Logs rotate at 5 MB and retain up to six files. The app does not intentionally
+log passwords or CSV contents. The same messages also go to stdout during
+development.

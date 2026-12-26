@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom';
-import { invoke } from '@tauri-apps/api/core';
+import { tauriInvoke } from '../../lib/tauri';
 
 import { TableWithPagination } from './table';
 import { UploadForm } from './upload-form';
@@ -32,10 +32,9 @@ export function HomePage({ user, onLogout }: {
     try {
       setIsLoading(true);
       setDocumentError(null);
-      const docs = await invoke<Document[]>('get_all_documents');
+      const docs = await tauriInvoke<Document[]>('get_all_documents');
       setDocuments(docs);
-    } catch (error) {
-      console.error('Error fetching documents:', error);
+    } catch {
       setDocumentError('Failed to fetch documents');
     } finally {
       setIsLoading(false);
@@ -46,10 +45,9 @@ export function HomePage({ user, onLogout }: {
     try {
       setIsStatsLoading(true);
       setStatsError(null);
-      const s = await invoke<DocumentStats>('get_document_stats');
+      const s = await tauriInvoke<DocumentStats>('get_document_stats');
       setStats(s);
-    } catch (error) {
-      console.error('Error fetching stats:', error);
+    } catch {
       setStatsError('Failed to fetch document totals');
     } finally {
       setIsStatsLoading(false);
@@ -67,8 +65,7 @@ export function HomePage({ user, onLogout }: {
 
   useEffect(() => {
     const remind = () => {
-      invoke<{ sent: number; enabled: boolean }>('send_due_reminders')
-        .catch((error) => console.error('Unable to send expiry reminders:', error));
+      tauriInvoke<{ sent: number; enabled: boolean }>('send_due_reminders').catch(() => {});
     };
     remind();
     const timer = window.setInterval(remind, 60 * 60 * 1000);
@@ -79,7 +76,7 @@ export function HomePage({ user, onLogout }: {
     if (isCreating) return;
     try {
       setIsCreating(true);
-      await invoke('create_document', {
+      await tauriInvoke('create_document', {
         payload: {
           vehicleNumber: formData.vehicleNumber,
           vehicleType: formData.vehicleType,
@@ -93,8 +90,7 @@ export function HomePage({ user, onLogout }: {
       setIsOpen(false);
       toast.success('Document uploaded!');
       refresh();
-    } catch (error) {
-      console.error('Error uploading document: %s', error);
+    } catch {
       toast.error('Failed to upload document');
     } finally {
       setIsCreating(false);
@@ -112,8 +108,7 @@ export function HomePage({ user, onLogout }: {
   const handleLogout = async () => {
     try {
       await onLogout();
-    } catch (error) {
-      console.error('Unable to sign out:', error);
+    } catch {
       toast.error('Unable to sign out');
     }
   };

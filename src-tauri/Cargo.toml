@@ -28,6 +28,8 @@ csv = "1.4.0"
 chrono = "0.4.46"
 tauri-plugin-dialog = "=2.8.0"
 tauri-plugin-notification = "=2.6.0"
+tauri-plugin-log = "=2.8.0"
+tempfile = "3.27.0"
 
 [target.'cfg(any(target_os = "macos", windows, target_os = "linux"))'.dependencies]
 tauri-plugin-updater = "=2.9.0"

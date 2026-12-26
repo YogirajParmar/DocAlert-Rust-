@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { getVersion } from '@tauri-apps/api/app';
 import { invoke } from '@tauri-apps/api/core';
+import { tauriInvoke } from '../../lib/tauri';
 
 type AvailableUpdate = { version: string; notes?: string | null };
 
@@ -21,7 +22,7 @@ export function UpdateControl() {
     setBusy(true);
     setError('');
     try {
-      setAvailable(await invoke<AvailableUpdate | null>('check_for_update'));
+      setAvailable(await tauriInvoke<AvailableUpdate | null>('check_for_update'));
     } catch (cause) {
       setError(typeof cause === 'string' ? cause : 'Could not check for updates');
     } finally {
@@ -34,7 +35,7 @@ export function UpdateControl() {
     setBusy(true);
     setError('');
     try {
-      await invoke('install_update', { expectedVersion: available.version });
+      await tauriInvoke('install_update', { expectedVersion: available.version });
     } catch (cause) {
       setError(typeof cause === 'string' ? cause : 'Could not install update');
       setBusy(false);

@@ -1,4 +1,5 @@
 import { invoke, isTauri } from '@tauri-apps/api/core';
+import { reportError } from './logging';
 
 export async function tauriInvoke<T>(
   command: string,
@@ -8,5 +9,10 @@ export async function tauriInvoke<T>(
     throw new Error('Tauri API not available. Run via `tauri dev`.');
   }
 
-  return invoke<T>(command, payload);
+  try {
+    return await invoke<T>(command, payload);
+  } catch (cause) {
+    reportError(`Command ${command} failed`, cause);
+    throw cause;
+  }
 }
