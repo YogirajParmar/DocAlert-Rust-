@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 from urllib.parse import quote
 
-RELEASE_BASE = "https://github.com/YogirajParmar/notifyer-mono-repo/releases/download"
+RELEASE_BASE = "https://github.com/YogirajParmar/DocAlert-Rust-/releases/download"
 SUPPORTED = {
     "darwin-aarch64", "darwin-x86_64", "windows-x86_64", "windows-aarch64",
     "linux-x86_64", "linux-aarch64",
@@ -21,6 +21,8 @@ def main() -> None:
                         help="platform=path/to/updater-bundle (repeat for each target)")
     parser.add_argument("--output", type=Path, default=Path("latest.json"))
     args = parser.parse_args()
+    if args.tag != f"v{args.version}":
+        parser.error("Release tag must be v followed by the manifest version")
 
     platforms = {}
     for value in args.asset:

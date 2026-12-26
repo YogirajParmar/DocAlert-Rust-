@@ -791,7 +791,7 @@ export const TableWithPagination = ({ data, onRefresh, rowsPerPage = 10 }: {
                   type='submit'
                   className='inline-flex items-center px-3 py-2 text-sm font-small text-gray-500 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 hover:text-gray-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-150'
                   disabled={Object.values(updateFormData).some(
-                    (value) => value == ''
+                    (value) => value === ''
                   )}
                 >
                   Save Changes

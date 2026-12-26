@@ -36,7 +36,7 @@
   "plugins": {
     "updater": {
       "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEVBMDE5RUExMjVGMzNEQjAKUldTd1BmTWxvWjRCNnQvWFRVSEsyMStHNm9BOG84MlFaVHlhMWhSRDZlcnlDU3JZdEJyWnptZkQK",
-      "endpoints": ["https://github.com/YogirajParmar/notifyer-mono-repo/releases/latest/download/latest.json"]
+      "endpoints": ["https://github.com/YogirajParmar/DocAlert-Rust-/releases/latest/download/latest.json"]
     }
   }
 }

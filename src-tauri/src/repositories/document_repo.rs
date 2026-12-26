@@ -32,9 +32,7 @@ const SELECT_COLS: &str = "
 
 /// Fetch all non-deleted documents belonging to `user_id`.
 pub fn get_all_documents(conn: &Connection, user_id: i32) -> Result<Vec<Document>> {
-    let query = format!(
-        "SELECT {SELECT_COLS} FROM documents WHERE user_id = ?1 AND deleted = 0"
-    );
+    let query = format!("SELECT {SELECT_COLS} FROM documents WHERE user_id = ?1 AND deleted = 0");
     let mut stmt = conn.prepare(&query)?;
 
     let rows = stmt.query_map([user_id], map_row)?;
@@ -48,11 +46,7 @@ pub fn get_all_documents(conn: &Connection, user_id: i32) -> Result<Vec<Document
 
 /// Fetch a single non-deleted document by `id`, scoped to `user_id`.
 /// Returns `None` if no document is found or it belongs to a different user.
-pub fn get_document_by_id(
-    conn: &Connection,
-    id: i32,
-    user_id: i32,
-) -> Result<Option<Document>> {
+pub fn get_document_by_id(conn: &Connection, id: i32, user_id: i32) -> Result<Option<Document>> {
     let query = format!(
         "SELECT {SELECT_COLS} FROM documents WHERE id = ?1 AND user_id = ?2 AND deleted = 0"
     );
@@ -140,12 +134,7 @@ pub fn create_document(conn: &Connection, doc: &Document) -> Result<i64> {
 
 /// Update mutable fields of a document, scoped to `user_id`.
 /// Returns `true` if a row was actually updated (i.e. it existed and belonged to the user).
-pub fn update_document(
-    conn: &Connection,
-    id: i32,
-    user_id: i32,
-    doc: &Document,
-) -> Result<bool> {
+pub fn update_document(conn: &Connection, id: i32, user_id: i32, doc: &Document) -> Result<bool> {
     let rows_affected = conn.execute(
         "
         UPDATE documents

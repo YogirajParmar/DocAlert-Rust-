@@ -23,4 +23,3 @@ pub struct DocumentStats {
     pub expired_docs: i64,
     pub expiring_this_month: i64,
 }
-

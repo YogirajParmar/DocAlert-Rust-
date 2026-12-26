@@ -1,0 +1,123 @@
+name: Release DocAlert
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Verify tag is on main
+        run: |
+          git fetch --no-tags origin main:refs/remotes/origin/main
+          git merge-base --is-ancestor "$GITHUB_SHA" refs/remotes/origin/main || {
+            echo "Release tag must point to a commit in main history."
+            exit 1
+          }
+
+      - name: Check release version
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          import re
+          import tomllib
+          from pathlib import Path
+
+          tag = os.environ['GITHUB_REF_NAME']
+          if not re.fullmatch(r'v(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)', tag):
+              raise SystemExit(f'Release tag must be a stable SemVer tag: {tag}')
+          version = tag[1:]
+          versions = {
+              'package.json': json.loads(Path('package.json').read_text())['version'],
+              'tauri.conf.json': json.loads(Path('src-tauri/tauri.conf.json').read_text())['version'],
+              'Cargo.toml': tomllib.loads(Path('src-tauri/Cargo.toml').read_text())['package']['version'],
+          }
+          if any(value != version for value in versions.values()):
+              raise SystemExit(f'Tag {tag} does not match application versions: {versions}')
+          PY
+
+  checks:
+    needs: validate
+    uses: ./.github/workflows/checks.yml
+
+  release:
+    needs: checks
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Require signing key
+        shell: pwsh
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+        run: |
+          if (-not $env:TAURI_SIGNING_PRIVATE_KEY) {
+            throw 'TAURI_SIGNING_PRIVATE_KEY secret is required for a signed release.'
+          }
+
+      - name: Set up Node.js and Yarn cache
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: yarn
+
+      - name: Set up Yarn
+        run: npm install --global yarn@1.22.22
+
+      - name: Set up Rust MSVC toolchain
+        run: rustup default stable-x86_64-pc-windows-msvc
+
+      - name: Cache Rust dependencies
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri -> target
+
+      - name: Install frontend dependencies
+        run: yarn install --frozen-lockfile
+
+      - name: Build signed Windows NSIS installer
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: yarn tauri build --bundles nsis
+
+      - name: Generate update manifest
+        shell: pwsh
+        run: |
+          $version = $env:GITHUB_REF_NAME.Substring(1)
+          $installers = @(Get-ChildItem src-tauri/target/release/bundle/nsis -File -Filter '*.exe')
+          if ($installers.Count -ne 1) {
+            throw "Expected one NSIS installer, found $($installers.Count)."
+          }
+          $signature = "$($installers[0].FullName).sig"
+          if (-not (Test-Path $signature)) {
+            throw "Missing updater signature: $signature"
+          }
+          python scripts/make_update_manifest.py --version $version --tag $env:GITHUB_REF_NAME --asset "windows-x86_64=$($installers[0].FullName)" --output latest.json
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Publish GitHub release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $installer = @(Get-ChildItem src-tauri/target/release/bundle/nsis -File -Filter '*.exe')
+          $assets = @($installer[0].FullName, "$($installer[0].FullName).sig", (Resolve-Path latest.json).Path)
+          gh release create $env:GITHUB_REF_NAME $assets --draft --verify-tag --title $env:GITHUB_REF_NAME --generate-notes
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          gh release edit $env:GITHUB_REF_NAME --draft=false
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

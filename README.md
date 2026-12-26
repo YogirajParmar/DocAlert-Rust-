@@ -30,19 +30,15 @@ yarn build:tauri
 builds the desktop application and requires the platform's Tauri build tools
 and an update signing key (see below).
 
-## Windows installer from GitHub Actions
+## Pull request checks
 
-Push a `work/` branch to this repository. The **Windows installer** workflow
-builds an NSIS `.exe` on a Windows runner, so no Rust or C++ build tools are
-needed on your Windows PC. Download the `DocAlert-Windows-NSIS-*` artifact from
-the completed run's **Artifacts** section in GitHub Actions. The workflow does
-not publish a GitHub release or change the `main` branch.
-
-Without repository secret `TAURI_SIGNING_PRIVATE_KEY`, the workflow builds an
-installer without an update signature. For signed updater artifacts, set that
-secret to the private key matching the public key in `tauri.conf.json` and,
-if the key has a password, set `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`. Never
-commit the private key. This workflow does not code sign the Windows installer.
+Pull requests targeting `develop` or `main` run frontend linting and type
+checking, Rust formatting, Clippy, compilation checks, and Rust tests. If a
+frontend `test` script is added to `package.json`, the workflow runs it too.
+The workflow then builds an unsigned Windows NSIS installer. Download the
+`DocAlert-Windows-NSIS-*` artifact from the run's **Artifacts** section for
+manual testing. New commits to the same pull request cancel outdated runs.
+Merging a pull request does not publish a release.
 
 ## Reminders
 
@@ -53,32 +49,33 @@ run while the app is closed or signed out.
 
 ## Signed releases
 
-The updater checks the latest GitHub release in `YogirajParmar/notifyer-mono-repo`
-for `latest.json`. Electron update files cannot update a Tauri installation.
-The updater only becomes active after the first signed Tauri release includes
-both updater artifacts and `latest.json`.
+The updater checks the latest GitHub release in this repository,
+`YogirajParmar/DocAlert-Rust-`, for `latest.json`. The public verification key
+is configured in `src-tauri/tauri.conf.json`. The signing private key used for
+releases must match it; keep that key secure and reuse it for future releases.
+Electron update files cannot update a Tauri installation.
 
-The signing private key for this checkout is in `.local-release/docalert.key`
-and is excluded from Git. Store a secure copy outside the repository before
-releasing. Keep the same private key for future releases. To build with it:
+Set the repository Actions secret `TAURI_SIGNING_PRIVATE_KEY` to the private
+key contents. If the key is password protected, also set
+`TAURI_SIGNING_PRIVATE_KEY_PASSWORD`. The release workflow uses the default
+`GITHUB_TOKEN` to publish to this repository. It does not code sign the Windows
+installer.
 
-```sh
-TAURI_SIGNING_PRIVATE_KEY="$(pwd)/.local-release/docalert.key" yarn build:tauri
-```
+To publish, set the same new version in `package.json`, `src-tauri/Cargo.toml`,
+and `src-tauri/tauri.conf.json`, merge the change into `main`, then push the
+matching `v` tag (for example, `v0.2.0`) on a commit in `main` history. The
+release workflow rejects mismatched versions or tags outside `main`, runs the
+same checks as CI, then builds a signed Windows NSIS installer, generates
+`latest.json`, and publishes the installer, its `.exe.sig`, and the manifest to
+a GitHub Release. Only the release job reads the signing secrets. The workflow
+does not code sign the Windows installer.
 
-Use a higher version in `package.json`, `src-tauri/Cargo.toml`, and
-`src-tauri/tauri.conf.json` for each release. After building each target, create
-the static update feed from the signed updater bundles, for example:
-
-```sh
-python3 scripts/make_update_manifest.py --version 0.2.0 --tag v0.2.0 \
-  --asset darwin-aarch64=src-tauri/target/release/bundle/macos/DocAlert.app.tar.gz \
-  --output latest.json
-```
-
-Upload the bundle, its `.sig` file, and `latest.json` as assets of that GitHub
-release. Add one `--asset` per platform to include all supported builds in the
-feed. The public verification key is configured in `src-tauri/tauri.conf.json`.
+To test an end-to-end update, install an older signed release on Windows, then
+publish a higher version with the same signing key. Confirm the new release has
+the `.exe`, `.exe.sig`, and `latest.json` assets. Launch the older app, select
+**Check for updates**, then **Download and install**. After it restarts, confirm
+the displayed version matches the new release. The first signed release can be
+installed as the baseline; an update requires a second, higher release.
 
 ## Persistent database
 
