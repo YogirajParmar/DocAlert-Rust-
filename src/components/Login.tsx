@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 
 import { tauriInvoke } from '../lib/tauri';
 import type { CurrentUser } from '../lib/current-user';
+import logo from '../assets/brand/docalert-logo.svg';
 
 export function Login({ onLogin }: { onLogin: (user: CurrentUser) => void }) {
   const [email, setEmail] = useState('');
@@ -31,7 +32,7 @@ export function Login({ onLogin }: { onLogin: (user: CurrentUser) => void }) {
   return (
     <div className='flex justify-center items-center min-h-screen bg-white font-sans'>
       <div className='w-full max-w-[500px] p-5 text-center'>
-        <div className='w-[60px] h-[60px] bg-[#dcdcdc] rounded-full mx-auto mb-5'></div>
+        <img src={logo} alt='DocAlert' className='w-[60px] h-[60px] object-contain mx-auto mb-5' />
 
         <div className='border border-[#e0e0e0] rounded-xl p-6'>
           <h2 className='text-[22px] mb-6'>Sign in</h2>

@@ -1,8 +1,23 @@
 use crate::models::document::Document;
 use crate::models::document::DocumentStats;
+use chrono::NaiveDate;
 use rusqlite::{Connection, Result};
 
 // ── Helpers ─────────────────────────────────────────────────────────────────
+
+/// Electron stored calendar dates as timestamps such as
+/// `2025-09-21 00:00:00.000 +00:00`. Return the calendar date expected by
+/// the frontend's date inputs without changing the stored legacy value.
+fn calendar_date(value: String) -> String {
+    if let Some((date, suffix)) = value.get(..10).zip(value.get(10..)) {
+        if (suffix.is_empty() || suffix.starts_with('T') || suffix.starts_with(' '))
+            && NaiveDate::parse_from_str(date, "%Y-%m-%d").is_ok()
+        {
+            return date.to_owned();
+        }
+    }
+    value
+}
 
 /// Map a rusqlite `Row` into a `Document`.
 /// Column order must match every SELECT in this file.
@@ -11,8 +26,8 @@ fn map_row(row: &rusqlite::Row) -> rusqlite::Result<Document> {
         id: row.get(0)?,
         vehicle_number: row.get(1)?,
         vehicle_type: row.get(2)?,
-        issue_date: row.get(3)?,
-        expiration_date: row.get(4)?,
+        issue_date: calendar_date(row.get(3)?),
+        expiration_date: calendar_date(row.get(4)?),
         document_type: row.get(5)?,
         user_id: row.get(6)?,
         // SQLite has no BOOLEAN; stored as INTEGER 0/1
