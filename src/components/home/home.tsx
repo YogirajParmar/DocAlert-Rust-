@@ -12,6 +12,7 @@ import { UpdateControl } from './update-control';
 import toast from 'react-hot-toast';
 import type { Document, DocumentFormData, DocumentStats } from './types';
 import type { CurrentUser } from '../../lib/current-user';
+import logo from '../../assets/brand/docalert-logo.svg';
 
 export function HomePage({ user, onLogout }: {
   user: CurrentUser;
@@ -123,6 +124,7 @@ export function HomePage({ user, onLogout }: {
               to='/home'
               className='flex items-center space-x-3 rtl:space-x-reverse'
             >
+              <img src={logo} alt='' className='w-9 h-9 object-contain' />
               <span className='self-center text-2xl font-semibold whitespace-nowrap dark:text-white'>
                 DocAlert
               </span>

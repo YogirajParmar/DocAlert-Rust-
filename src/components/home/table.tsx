@@ -49,8 +49,8 @@ export const TableWithPagination = ({ data, onRefresh, rowsPerPage = 10 }: {
       documentType: document.documentType ?? '',
       vehicleType: document.vehicleType,
       vehicleNumber: document.vehicleNumber,
-      issueDate: document.issueDate.split('T')[0], // Convert to YYYY-MM-DD format
-      expirationDate: document.expirationDate.split('T')[0], // Convert to YYYY-MM-DD format
+      issueDate: document.issueDate,
+      expirationDate: document.expirationDate,
     });
     setIsUpdateModalOpen(true);
   };
@@ -727,7 +727,6 @@ export const TableWithPagination = ({ data, onRefresh, rowsPerPage = 10 }: {
                   type='text'
                   id='update-vehicle-number'
                   className='shadow-xs bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-blue-500 dark:focus:border-blue-500 dark:shadow-xs-light'
-                  pattern='[A-Z]{2}-[0-9]{2}-[A-Z]{2}-[0-9]{4}'
                   required
                   value={updateFormData.vehicleNumber}
                   onChange={(e) =>
@@ -877,8 +876,14 @@ export const TableWithPagination = ({ data, onRefresh, rowsPerPage = 10 }: {
 };
 
 export const formatDate = (date: string) => {
-  const newDate = new Date(date);
-  return `${newDate.getDate()}/${newDate.getMonth() + 1}/${newDate.getFullYear()}`;
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
+  if (!match) return '—';
+  const [, year, month, day] = match;
+  const parsed = new Date(`${year}-${month}-${day}T00:00:00Z`);
+  if (Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== date) {
+    return '—';
+  }
+  return `${Number(day)}/${Number(month)}/${year}`;
 };
 
 const isDocumentExpired = (expirationDate: string) => {
