@@ -10,6 +10,8 @@
     "typecheck": "tsc --noEmit",
     "build": "tsc && vite build",
     "build:tauri": "tauri build",
+    "version:bump": "node scripts/version.mjs",
+    "version:check": "node scripts/version.mjs --check",
     "preview": "vite preview",
     "tauri": "tauri"
   },
