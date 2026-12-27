@@ -1,6 +1,6 @@
 [package]
 name = "docalert"
-version = "0.1.0"
+version = "0.1.1"
 description = "DocAlert desktop prototype"
 authors = ["Yogiraj"]
 edition = "2021"
