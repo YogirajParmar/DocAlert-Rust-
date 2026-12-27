@@ -25,27 +25,13 @@ jobs:
             exit 1
           }
 
-      - name: Check release version
-        run: |
-          python3 - <<'PY'
-          import json
-          import os
-          import re
-          import tomllib
-          from pathlib import Path
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
 
-          tag = os.environ['GITHUB_REF_NAME']
-          if not re.fullmatch(r'v(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)', tag):
-              raise SystemExit(f'Release tag must be a stable SemVer tag: {tag}')
-          version = tag[1:]
-          versions = {
-              'package.json': json.loads(Path('package.json').read_text())['version'],
-              'tauri.conf.json': json.loads(Path('src-tauri/tauri.conf.json').read_text())['version'],
-              'Cargo.toml': tomllib.loads(Path('src-tauri/Cargo.toml').read_text())['package']['version'],
-          }
-          if any(value != version for value in versions.values()):
-              raise SystemExit(f'Tag {tag} does not match application versions: {versions}')
-          PY
+      - name: Check release version
+        run: node scripts/version.mjs --check-tag "$GITHUB_REF_NAME"
 
   checks:
     needs: validate

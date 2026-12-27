@@ -37,6 +37,9 @@ jobs:
       - name: Install frontend dependencies
         run: yarn install --frozen-lockfile
 
+      - name: Check application versions
+        run: yarn version:check
+
       - name: Lint frontend
         run: yarn lint
 

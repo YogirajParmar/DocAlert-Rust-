@@ -47,6 +47,24 @@ today through the next 15 days. It checks on opening the screen and every hour,
 and sends at most one desktop reminder per document per day. Reminders do not
 run while the app is closed or signed out.
 
+## Versioning
+
+Use the version command to update the application version:
+
+```sh
+yarn version:bump patch
+yarn version:bump minor
+yarn version:bump major
+yarn version:bump 2.0.0
+```
+
+The command reads the current version, requires a higher stable semantic
+version, and updates `package.json`, `src-tauri/Cargo.toml`,
+`src-tauri/tauri.conf.json`, and the DocAlert entry in `src-tauri/Cargo.lock`.
+`yarn.lock` has no application version entry, so it does not change. Run
+`yarn version:check` to check that the version fields agree. The command does
+not commit, tag, or push changes.
+
 ## Signed releases
 
 The updater checks the latest GitHub release in this repository,
@@ -61,11 +79,12 @@ key contents. If the key is password protected, also set
 `GITHUB_TOKEN` to publish to this repository. It does not code sign the Windows
 installer.
 
-To publish, set the same new version in `package.json`, `src-tauri/Cargo.toml`,
-and `src-tauri/tauri.conf.json`, merge the change into `main`, then push the
-matching `v` tag (for example, `v0.2.0`) on a commit in `main` history. The
-release workflow rejects mismatched versions or tags outside `main`, runs the
-same checks as CI, then builds a signed Windows NSIS installer, generates
+To publish, run `yarn version:bump` with the desired increase or explicit
+version, review and commit the changed files, and merge the change into `main`.
+Then create and push the matching `v` tag (for example, `v0.2.0`) on that
+commit. CI checks version consistency, and the release workflow rejects any
+tag that differs from the application version or points outside `main`. It
+runs the same checks as CI, then builds a signed Windows NSIS installer, generates
 `latest.json`, and publishes the installer, its `.exe.sig`, and the manifest to
 a GitHub Release. Only the release job reads the signing secrets. The workflow
 does not code sign the Windows installer.
