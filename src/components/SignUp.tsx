@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { tauriInvoke } from '../lib/tauri';
+import logo from '../assets/brand/docalert-logo.svg';
 
 export const SignUp = () => {
   const [passwordVisible, setPasswordVisible] = useState(false);
@@ -50,8 +51,7 @@ export const SignUp = () => {
       </div> */}
 
       <div className='w-full max-w-[500px] p-5 text-center'>
-        {/* Logo placeholder */}
-        <div className='w-[60px] h-[60px] bg-gray-300 rounded-full mx-auto mb-8'></div>
+        <img src={logo} alt='DocAlert' className='w-[60px] h-[60px] object-contain mx-auto mb-8' />
         {/* Signup card */}
         <div className='border border-[#e0e0e0] rounded-xl p-6'>
           <h1 className='text-[22px] font-semibold mb-6'>Create an account</h1>
