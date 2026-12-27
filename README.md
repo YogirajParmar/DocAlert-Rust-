@@ -67,34 +67,20 @@ not commit, tag, or push changes.
 
 ## Signed releases
 
+Follow the [release checklist](docs/RELEASING.md) for the version bump, pull
+request, tag, and verification steps.
+
 The updater checks the latest GitHub release in this repository,
 `YogirajParmar/DocAlert-Rust-`, for `latest.json`. The public verification key
 is configured in `src-tauri/tauri.conf.json`. The signing private key used for
 releases must match it; keep that key secure and reuse it for future releases.
 Electron update files cannot update a Tauri installation.
 
-Set the repository Actions secret `TAURI_SIGNING_PRIVATE_KEY` to the private
-key contents. If the key is password protected, also set
-`TAURI_SIGNING_PRIVATE_KEY_PASSWORD`. The release workflow uses the default
-`GITHUB_TOKEN` to publish to this repository. It does not code sign the Windows
-installer.
-
-To publish, run `yarn version:bump` with the desired increase or explicit
-version, review and commit the changed files, and merge the change into `main`.
-Then create and push the matching `v` tag (for example, `v0.2.0`) on that
-commit. CI checks version consistency, and the release workflow rejects any
-tag that differs from the application version or points outside `main`. It
-runs the same checks as CI, then builds a signed Windows NSIS installer, generates
-`latest.json`, and publishes the installer, its `.exe.sig`, and the manifest to
-a GitHub Release. Only the release job reads the signing secrets. The workflow
-does not code sign the Windows installer.
-
-To test an end-to-end update, install an older signed release on Windows, then
-publish a higher version with the same signing key. Confirm the new release has
-the `.exe`, `.exe.sig`, and `latest.json` assets. Launch the older app, select
-**Check for updates**, then **Download and install**. After it restarts, confirm
-the displayed version matches the new release. The first signed release can be
-installed as the baseline; an update requires a second, higher release.
+The release workflow rejects tags that differ from the application version or
+point outside `main`. It runs the same checks as CI, then builds a Windows
+NSIS installer, signs it for Tauri updates, generates `latest.json`, and
+publishes all three files to a GitHub Release. It does not Windows code sign
+the executable.
 
 ## Persistent database
 
