@@ -1,153 +1,40 @@
-import { useState, type FormEvent } from 'react';
-import type { DocumentFormData } from './types';
+import { useEffect, useState, type FormEvent } from 'react';
+import toast from 'react-hot-toast';
+import { tauriInvoke } from '../../lib/tauri';
+import { AssetForm } from './asset-form';
+import { CreatableDropdown } from './creatable-dropdown';
+import type { Asset, DocumentFormData } from './types';
 
-export const UploadForm = ({ handleFormSubmit, isSubmitting }: {
+const empty: DocumentFormData = { assetId: null, documentType: '', vehicleNumber: '', vehicleType: '', issueDate: '', expirationDate: '' };
+
+export function UploadForm({ handleFormSubmit, isSubmitting, initialData }: {
   handleFormSubmit: (data: DocumentFormData, resetForm: () => void) => Promise<void>;
   isSubmitting: boolean;
-}) => {
-  const [formData, setFormData] = useState({
-    documentType: '',
-    vehicleNumber: '',
-    vehicleType: '',
-    issueDate: '',
-    expirationDate: '',
-  });
-
-  const initialFormData = {
-    documentType: '',
-    vehicleNumber: '',
-    vehicleType: '',
-    issueDate: '',
-    expirationDate: '',
-  };
-
-  const resetForm = () => {
-    setFormData(initialFormData);
-  };
-
-  const submit = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    handleFormSubmit(formData, resetForm);
-  };
-
-  return (
-    <div>
-      <form className='w-full mx-auto' onSubmit={submit}>
-        {/* upload type */}
-        <div className='px-7'>
-          <div className='mb-5'>
-            <label
-              htmlFor='upload-type'
-              className='block mb-2 text-sm font-medium text-gray-900 dark:text-white'
-            >
-              Enter document type
-            </label>
-            <input
-              type='text'
-              id='upload-type'
-              className='shadow-xs bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-blue-500 dark:focus:border-blue-500 dark:shadow-xs-light'
-              placeholder='e.g., puc, rc, Insurance'
-              required
-              value={formData.documentType}
-              onChange={(e) => {
-                setFormData({ ...formData, documentType: e.target.value });
-              }}
-            />
-          </div>
-
-          {/* vehicle type */}
-          <div className='mb-5'>
-            <label
-              htmlFor='vehicle-type'
-              className='block mb-2 text-sm font-medium text-gray-900 dark:text-white'
-            >
-              Enter vehicle type
-            </label>
-            <input
-              type='text'
-              id='vehicle-type'
-              className='shadow-xs bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-blue-500 dark:focus:border-blue-500 dark:shadow-xs-light'
-              placeholder='e.g., car, bike, truck'
-              required
-              value={formData.vehicleType}
-              onChange={(e) => {
-                setFormData({ ...formData, vehicleType: e.target.value });
-              }}
-            />
-          </div>
-
-          {/* vehicle number */}
-          <div className='mb-5'>
-            <label
-              htmlFor='vehicle-number'
-              className='block mb-2 text-sm font-medium text-gray-900 dark:text-white'
-            >
-              Enter vehicle plate number
-            </label>
-            <input
-              type='text'
-              id='vehicle-number'
-              className='shadow-xs bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-blue-500 dark:focus:border-blue-500 dark:shadow-xs-light'
-              required
-              value={formData.vehicleNumber}
-              onChange={(e) => {
-                setFormData({ ...formData, vehicleNumber: e.target.value });
-              }}
-            />
-          </div>
-
-          {/* issue date */}
-          <div className='mb-5'>
-            <label
-              htmlFor='issue-date'
-              className='block mb-2 text-sm font-medium text-gray-900 dark:text-white'
-            >
-              Enter document issue date
-            </label>
-            <input
-              type='date'
-              id='issue-date'
-              className='shadow-xs bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-blue-500 dark:focus:border-blue-500 dark:shadow-xs-light'
-              required
-              value={formData.issueDate}
-              onChange={(e) => {
-                setFormData({ ...formData, issueDate: e.target.value });
-              }}
-            />
-          </div>
-
-          {/* expiration date */}
-          <div className='mb-5'>
-            <label
-              htmlFor='expiration-date'
-              className='block mb-2 text-sm font-medium text-gray-900 dark:text-white'
-            >
-              Enter document expiration date
-            </label>
-            <input
-              type='date'
-              id='expiration-date'
-              className='shadow-xs bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-blue-500 dark:focus:border-blue-500 dark:shadow-xs-light'
-              required
-              value={formData.expirationDate}
-              onChange={(e) => {
-                setFormData({ ...formData, expirationDate: e.target.value });
-              }}
-            />
-          </div>
-
-          {/* submit button */}
-          <div className='mb-5'>
-            <button
-              type='submit'
-              className='inline-flex items-center px-3 py-2 text-sm font-small text-gray-500 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 hover:text-gray-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-150'
-              disabled={isSubmitting || Object.values(formData).some((value) => value === '')}
-            >
-              {isSubmitting ? 'Saving...' : 'Submit'}
-            </button>
-          </div>
-        </div>
-      </form>
+  initialData?: DocumentFormData;
+}) {
+  const [form, setForm] = useState<DocumentFormData>(initialData ?? empty);
+  const [assets, setAssets] = useState<Asset[]>([]);
+  const [query, setQuery] = useState('');
+  const [creating, setCreating] = useState(false);
+  useEffect(() => { tauriInvoke<Asset[]>('list_assets').then(setAssets).catch(error => toast.error(String(error))); }, []);
+  const selected = assets.find(asset => asset.id === form.assetId);
+  const submit = (event: FormEvent) => { event.preventDefault(); handleFormSubmit(form, () => setForm(empty)); };
+  return <form onSubmit={submit} className='w-full space-y-4 px-4'>
+    <CreatableDropdown kind='document_type' label='Document type' value={form.documentType} onChange={documentType => setForm(current => ({ ...current, documentType }))} required />
+    <div><label className='block mb-2 text-sm font-medium'>Vehicle</label>
+      <input aria-label='Search vehicles' className='mb-2 w-full rounded-lg border p-2.5 text-sm' placeholder='Search vehicles' value={query} onChange={event => setQuery(event.target.value)} />
+      <select aria-label='Select vehicle' className='w-full rounded-lg border p-2.5 text-sm' value={form.assetId ?? ''} onChange={event => {
+        const asset = assets.find(item => item.id === Number(event.target.value));
+        setForm(current => ({ ...current, assetId: asset?.id ?? null, vehicleNumber: asset?.vehicleNumber ?? current.vehicleNumber, vehicleType: asset?.category ?? current.vehicleType }));
+      }}><option value=''>Select a vehicle</option>{assets.filter(asset => asset.category && (asset.id === form.assetId || asset.vehicleNumber.toLowerCase().includes(query.toLowerCase()))).map(asset => <option key={asset.id} value={asset.id}>{asset.vehicleNumber} — {asset.category}</option>)}</select>
+      <button type='button' className='mt-2 text-sm text-blue-700 underline' onClick={() => setCreating(true)}>Create new vehicle</button>
     </div>
-  );
-};
+    {creating && <div className='fixed inset-0 z-50 flex justify-end bg-black/30' onClick={() => setCreating(false)}><div className='h-full w-full max-w-md overflow-y-auto bg-white p-6 shadow-xl' onClick={event => event.stopPropagation()}><h3 className='mb-5 text-lg font-semibold'>New vehicle</h3><AssetForm onCancel={() => setCreating(false)} onSaved={asset => { setAssets(current => [...current, asset]); setForm(current => ({ ...current, assetId: asset.id, vehicleNumber: asset.vehicleNumber, vehicleType: asset.category ?? '' })); setCreating(false); }} /></div></div>}
+    {!initialData?.assetId && initialData && <p className='text-xs text-amber-700'>Legacy document: select a vehicle to link it.</p>}
+    <label className='block text-sm font-medium'>Vehicle type<input readOnly={!!form.assetId || !initialData} className='mt-2 w-full rounded-lg border bg-gray-50 p-2.5 text-sm' required value={selected?.category ?? form.vehicleType} onChange={event => setForm(current => ({ ...current, vehicleType: event.target.value }))} /></label>
+    <label className='block text-sm font-medium'>Vehicle number<input readOnly={!!form.assetId || !initialData} className='mt-2 w-full rounded-lg border bg-gray-50 p-2.5 text-sm' required value={selected?.vehicleNumber ?? form.vehicleNumber} onChange={event => setForm(current => ({ ...current, vehicleNumber: event.target.value }))} /></label>
+    <label className='block text-sm font-medium'>Issue date<input type='date' required className='mt-2 w-full rounded-lg border bg-gray-50 p-2.5 text-sm' value={form.issueDate} onChange={event => setForm(current => ({ ...current, issueDate: event.target.value }))} /></label>
+    <label className='block text-sm font-medium'>Expiration date<input type='date' required min={form.issueDate} className='mt-2 w-full rounded-lg border bg-gray-50 p-2.5 text-sm' value={form.expirationDate} onChange={event => setForm(current => ({ ...current, expirationDate: event.target.value }))} /></label>
+    <button type='submit' disabled={isSubmitting || (!initialData && !form.assetId) || !form.documentType || !form.vehicleNumber || !form.vehicleType || !form.issueDate || !form.expirationDate} className='rounded-lg bg-black px-4 py-2 text-white disabled:opacity-50'>{isSubmitting ? 'Saving...' : initialData ? 'Save changes' : 'Submit'}</button>
+  </form>;
+}

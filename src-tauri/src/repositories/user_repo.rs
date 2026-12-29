@@ -45,6 +45,13 @@ pub fn find_user_by_id(conn: &Connection, id: i32) -> Result<Option<User>> {
     }
 }
 
+pub fn update_name(conn: &Connection, id: i32, first_name: &str, last_name: &str) -> Result<bool> {
+    Ok(conn.execute(
+        "UPDATE users SET first_name = ?1, last_name = ?2, updated_at = CURRENT_TIMESTAMP WHERE id = ?3",
+        (first_name, last_name, id),
+    )? > 0)
+}
+
 pub fn update_password(conn: &Connection, id: i32, password: &str) -> Result<()> {
     conn.execute(
         "UPDATE users SET password = ?1, updated_at = CURRENT_TIMESTAMP WHERE id = ?2",

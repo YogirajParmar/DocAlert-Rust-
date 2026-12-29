@@ -1,10 +1,11 @@
+use crate::commands::reminder_commands::sync_badge;
 use crate::db::connection::get_connection;
 use crate::models::document::Document;
 use crate::repositories::document_repo;
 use crate::session::Session;
 use chrono::{DateTime, NaiveDate, Utc};
 use csv::{ReaderBuilder, StringRecord, WriterBuilder};
-use rusqlite::{params, Connection};
+use rusqlite::{params, Connection, OptionalExtension};
 use serde::{Deserialize, Serialize};
 use tauri::State;
 use tauri_plugin_dialog::DialogExt;
@@ -219,13 +220,32 @@ fn import_for_user(
             continue;
         }
 
+        let asset: Option<(i64, String, String)> = transaction
+            .query_row(
+                "SELECT id, vehicle_number, category FROM assets WHERE user_id = ?1
+             AND normalized_number = upper(replace(replace(trim(?2), ' ', ''), '-', ''))
+             AND category = ?3 COLLATE NOCASE",
+                params![user_id, vehicle_number, vehicle_type],
+                |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
+            )
+            .optional()
+            .map_err(|e| e.to_string())?;
+        let (asset_id, number, category) = match asset {
+            Some((id, number, category)) => (Some(id), number, category),
+            None => (None, vehicle_number, vehicle_type),
+        };
         match transaction.execute(
-            "INSERT INTO documents (vehicle_number, vehicle_type, issue_date, expiration_date, document_type, user_id)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
-            params![vehicle_number, vehicle_type, issue_date, expiration_date,
-                if document_type.is_empty() { None } else { Some(document_type) }, user_id],
+            "INSERT INTO documents (vehicle_number, vehicle_type, issue_date, expiration_date, document_type, user_id, asset_id)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
+            params![number, category, issue_date, expiration_date,
+                if document_type.is_empty() { None } else { Some(document_type.as_str()) }, user_id, asset_id],
         ) {
-            Ok(_) => result.inserted += 1,
+            Ok(_) => {
+                result.inserted += 1;
+                if !document_type.is_empty() && document_type.len() <= 100 {
+                    transaction.execute("INSERT OR IGNORE INTO dropdown_options(user_id, kind, label) VALUES (?1, 'document_type', ?2)", params![user_id, document_type]).map_err(|e| e.to_string())?;
+                }
+            },
             Err(error) => {
                 result.errors.push(ImportRowError { row: row_number, issues: vec![error.to_string()] });
                 result.skipped += 1;
@@ -276,7 +296,12 @@ pub fn import_documents_csv(
     csv_content: String,
 ) -> Result<ImportResult, String> {
     let user_id = session.require_user_id()?;
-    import_for_user(&mut get_connection(&app), user_id, &csv_content)
+    let mut conn = get_connection(&app);
+    let result = import_for_user(&mut conn, user_id, &csv_content)?;
+    if result.inserted > 0 {
+        sync_badge(&app, &conn, Some(user_id));
+    }
+    Ok(result)
 }
 
 #[cfg(test)]
@@ -284,6 +309,39 @@ mod tests {
     use super::{export_for_user, import_for_user, ExportFilters};
     use crate::db::migrations::migrate;
     use rusqlite::Connection;
+
+    #[test]
+    fn csv_import_links_matching_asset_and_saves_document_type() {
+        let mut conn = Connection::open_in_memory().unwrap();
+        migrate(&mut conn).unwrap();
+        conn.execute_batch(
+            "INSERT INTO users(id, first_name, last_name, email, password) VALUES
+            (1, 'One', 'User', 'one@example.test', 'hash');
+            INSERT INTO assets(id, user_id, vehicle_number, normalized_number, category) VALUES
+            (7, 1, 'GJ-01', 'GJ01', 'Truck');",
+        )
+        .unwrap();
+        let csv = "vehicleNumber,vehicleType,documentType,issueDate,expirationDate\n                   gj01,truck,Permit,2025-01-01,2027-01-01\n";
+        let result = import_for_user(&mut conn, 1, csv).unwrap();
+        assert_eq!(result.inserted, 1);
+        let (asset_id, number): (i64, String) = conn
+            .query_row(
+                "SELECT asset_id, vehicle_number FROM documents",
+                [],
+                |row| Ok((row.get(0)?, row.get(1)?)),
+            )
+            .unwrap();
+        assert_eq!((asset_id, number.as_str()), (7, "GJ-01"));
+        assert_eq!(
+            conn.query_row(
+                "SELECT label FROM dropdown_options WHERE kind = 'document_type'",
+                [],
+                |row| row.get::<_, String>(0)
+            )
+            .unwrap(),
+            "Permit"
+        );
+    }
 
     #[test]
     fn csv_import_accepts_original_headers_and_scopes_rows_to_current_user() {

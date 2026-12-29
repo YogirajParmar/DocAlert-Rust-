@@ -3,10 +3,18 @@ mod db;
 mod models;
 mod repositories;
 mod session;
+#[cfg(windows)]
+mod taskbar_badge;
 #[cfg(test)]
 mod tests;
 
-use commands::auth_commands::{change_password, get_current_user, login, logout, signup};
+use commands::asset_commands::{
+    create_asset, create_dropdown_option, delete_asset, list_assets, list_dropdown_options,
+    update_asset,
+};
+use commands::auth_commands::{
+    change_password, get_current_user, login, logout, signup, update_profile,
+};
 use commands::csv_commands::{export_documents_csv, import_documents_csv, save_documents_csv};
 use commands::doc_commands::{
     create_document, delete_document, get_all_documents, get_document, get_document_stats,
@@ -64,6 +72,11 @@ pub fn run() {
             tauri_plugin_log::log::info!("Database ready");
             app.manage(DatabasePath(database_path.0));
 
+            #[cfg(windows)]
+            if let Err(error) = taskbar_badge::set_count(app.handle(), 0) {
+                tauri_plugin_log::log::warn!("Taskbar badge initialization failed: {error}");
+            }
+
             #[cfg(desktop)]
             app.handle()
                 .plugin(tauri_plugin_updater::Builder::new().build())?;
@@ -79,8 +92,15 @@ pub fn run() {
             login,
             signup,
             get_current_user,
+            update_profile,
             logout,
             change_password,
+            create_asset,
+            update_asset,
+            delete_asset,
+            list_assets,
+            list_dropdown_options,
+            create_dropdown_option,
             // documents
             get_all_documents,
             get_document,
