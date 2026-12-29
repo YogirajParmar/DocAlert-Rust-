@@ -1,3 +1,4 @@
+use crate::commands::reminder_commands::sync_badge;
 use crate::db::connection::get_connection;
 use crate::models::document::Document;
 use crate::repositories::document_repo;
@@ -276,7 +277,12 @@ pub fn import_documents_csv(
     csv_content: String,
 ) -> Result<ImportResult, String> {
     let user_id = session.require_user_id()?;
-    import_for_user(&mut get_connection(&app), user_id, &csv_content)
+    let mut conn = get_connection(&app);
+    let result = import_for_user(&mut conn, user_id, &csv_content)?;
+    if result.inserted > 0 {
+        sync_badge(&app, &conn, Some(user_id));
+    }
+    Ok(result)
 }
 
 #[cfg(test)]

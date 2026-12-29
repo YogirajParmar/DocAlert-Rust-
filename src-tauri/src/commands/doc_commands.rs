@@ -1,3 +1,4 @@
+use crate::commands::reminder_commands::sync_badge;
 use crate::db::connection::get_connection;
 use crate::models::document::{Document, DocumentStats};
 use crate::repositories::document_repo;
@@ -86,8 +87,10 @@ pub fn create_document(
         updated_at: None,
     };
 
-    document_repo::create_document(&conn, &doc)
-        .map_err(|e| format!("Failed to create document: {e}"))
+    let id = document_repo::create_document(&conn, &doc)
+        .map_err(|e| format!("Failed to create document: {e}"))?;
+    sync_badge(&app, &conn, Some(user_id));
+    Ok(id)
 }
 
 /// Update an existing document's fields.
@@ -121,6 +124,7 @@ pub fn update_document(
         .map_err(|e| format!("Database error: {e}"))?;
 
     if updated {
+        sync_badge(&app, &conn, Some(user_id));
         Ok(())
     } else {
         Err("Document not found or unauthorized".into())
@@ -142,6 +146,7 @@ pub fn delete_document(
         .map_err(|e| format!("Database error: {e}"))?;
 
     if deleted {
+        sync_badge(&app, &conn, Some(user_id));
         Ok(())
     } else {
         Err("Document not found or unauthorized".into())

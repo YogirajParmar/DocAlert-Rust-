@@ -3,6 +3,8 @@ mod db;
 mod models;
 mod repositories;
 mod session;
+#[cfg(windows)]
+mod taskbar_badge;
 #[cfg(test)]
 mod tests;
 
@@ -63,6 +65,11 @@ pub fn run() {
             }
             tauri_plugin_log::log::info!("Database ready");
             app.manage(DatabasePath(database_path.0));
+
+            #[cfg(windows)]
+            if let Err(error) = taskbar_badge::set_count(app.handle(), 0) {
+                tauri_plugin_log::log::warn!("Taskbar badge initialization failed: {error}");
+            }
 
             #[cfg(desktop)]
             app.handle()
