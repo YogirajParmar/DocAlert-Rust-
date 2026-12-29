@@ -26,9 +26,10 @@ fn due_documents(
         .format("%Y-%m-%d")
         .to_string();
     let mut statement = conn.prepare(
-        "SELECT documents.id, vehicle_number, COALESCE(document_type, 'Document'), expiration_date,
+        "SELECT documents.id, COALESCE(assets.vehicle_number, documents.vehicle_number), COALESCE(document_type, 'Document'), expiration_date,
                 reminder_log.document_id IS NOT NULL
          FROM documents
+         LEFT JOIN assets ON assets.id = documents.asset_id AND assets.user_id = documents.user_id
          LEFT JOIN reminder_log ON reminder_log.user_id = documents.user_id
              AND reminder_log.document_id = documents.id AND reminder_log.reminded_on = ?2
          WHERE documents.user_id = ?1 AND documents.deleted = 0

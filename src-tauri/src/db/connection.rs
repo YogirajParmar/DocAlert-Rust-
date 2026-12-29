@@ -70,10 +70,13 @@ pub fn prepare_database_path(
 
 pub fn get_connection(app: &AppHandle) -> Connection {
     let path = &app.state::<DatabasePath>().0;
-    Connection::open(path).unwrap_or_else(|error| {
+    let conn = Connection::open(path).unwrap_or_else(|error| {
         tauri_plugin_log::log::error!("Failed to open database: {error}");
         panic!("Failed to open database: {error}");
-    })
+    });
+    conn.pragma_update(None, "foreign_keys", true)
+        .expect("Failed to enable foreign keys");
+    conn
 }
 
 #[cfg(test)]

@@ -34,7 +34,7 @@ function App() {
       <Routes>
         <Route path='/' element={user ? <Navigate to='/home' replace /> : <Login onLogin={setUser} />} />
         <Route path='/signup' element={user ? <Navigate to='/home' replace /> : <SignUp />} />
-        <Route path='/home' element={user ? <HomePage user={user} onLogout={logout} /> : <Navigate to='/' replace />} />
+        <Route path='/home' element={user ? <HomePage user={user} onUserUpdate={setUser} onLogout={logout} /> : <Navigate to='/' replace />} />
         <Route path='*' element={<Navigate to={user ? '/home' : '/'} replace />} />
       </Routes>
     </>

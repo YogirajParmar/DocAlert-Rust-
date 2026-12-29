@@ -24,6 +24,7 @@ fn calendar_date(value: String) -> String {
 fn map_row(row: &rusqlite::Row) -> rusqlite::Result<Document> {
     Ok(Document {
         id: row.get(0)?,
+        asset_id: row.get(11)?,
         vehicle_number: row.get(1)?,
         vehicle_type: row.get(2)?,
         issue_date: calendar_date(row.get(3)?),
@@ -39,15 +40,17 @@ fn map_row(row: &rusqlite::Row) -> rusqlite::Result<Document> {
 }
 
 const SELECT_COLS: &str = "
-    id, vehicle_number, vehicle_type, issue_date, expiration_date,
-    document_type, user_id, deleted, deleted_at, created_at, updated_at
+    documents.id, COALESCE(assets.vehicle_number, documents.vehicle_number),
+    COALESCE(assets.category, documents.vehicle_type), documents.issue_date, documents.expiration_date,
+    documents.document_type, documents.user_id, documents.deleted, documents.deleted_at,
+    documents.created_at, documents.updated_at, documents.asset_id
 ";
 
 // ── Read ─────────────────────────────────────────────────────────────────────
 
 /// Fetch all non-deleted documents belonging to `user_id`.
 pub fn get_all_documents(conn: &Connection, user_id: i32) -> Result<Vec<Document>> {
-    let query = format!("SELECT {SELECT_COLS} FROM documents WHERE user_id = ?1 AND deleted = 0");
+    let query = format!("SELECT {SELECT_COLS} FROM documents LEFT JOIN assets ON assets.id = documents.asset_id AND assets.user_id = documents.user_id WHERE documents.user_id = ?1 AND documents.deleted = 0");
     let mut stmt = conn.prepare(&query)?;
 
     let rows = stmt.query_map([user_id], map_row)?;
@@ -63,7 +66,7 @@ pub fn get_all_documents(conn: &Connection, user_id: i32) -> Result<Vec<Document
 /// Returns `None` if no document is found or it belongs to a different user.
 pub fn get_document_by_id(conn: &Connection, id: i32, user_id: i32) -> Result<Option<Document>> {
     let query = format!(
-        "SELECT {SELECT_COLS} FROM documents WHERE id = ?1 AND user_id = ?2 AND deleted = 0"
+        "SELECT {SELECT_COLS} FROM documents LEFT JOIN assets ON assets.id = documents.asset_id AND assets.user_id = documents.user_id WHERE documents.id = ?1 AND documents.user_id = ?2 AND documents.deleted = 0"
     );
     let mut stmt = conn.prepare(&query)?;
     let mut rows = stmt.query([id, user_id])?;
@@ -129,8 +132,8 @@ pub fn create_document(conn: &Connection, doc: &Document) -> Result<i64> {
     conn.execute(
         "
         INSERT INTO documents
-            (vehicle_number, vehicle_type, issue_date, expiration_date, document_type, user_id)
-        VALUES (?1, ?2, ?3, ?4, ?5, ?6)
+            (vehicle_number, vehicle_type, issue_date, expiration_date, document_type, user_id, asset_id)
+        VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)
         ",
         (
             &doc.vehicle_number,
@@ -139,6 +142,7 @@ pub fn create_document(conn: &Connection, doc: &Document) -> Result<i64> {
             &doc.expiration_date,
             &doc.document_type,
             &doc.user_id,
+            &doc.asset_id,
         ),
     )?;
 
@@ -158,6 +162,7 @@ pub fn update_document(conn: &Connection, id: i32, user_id: i32, doc: &Document)
             issue_date      = ?3,
             expiration_date = ?4,
             document_type   = ?5,
+            asset_id        = ?8,
             updated_at      = CURRENT_TIMESTAMP
         WHERE id = ?6 AND user_id = ?7 AND deleted = 0
         ",
@@ -169,6 +174,7 @@ pub fn update_document(conn: &Connection, id: i32, user_id: i32, doc: &Document)
             &doc.document_type,
             id,
             user_id,
+            &doc.asset_id,
         ),
     )?;
 

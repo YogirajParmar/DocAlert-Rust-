@@ -1,7 +1,9 @@
-import { useState, type ChangeEvent, type FormEvent } from 'react';
+import { useState, type ChangeEvent } from 'react';
+import { UploadForm } from './upload-form';
+import { TableActionButton, tableUi } from './table-ui';
 import { tauriInvoke } from '../../lib/tauri';
 import toast from 'react-hot-toast';
-import type { Document } from './types';
+import type { Document, DocumentFormData } from './types';
 
 type SortColumn = 'serialNumber' | 'documentType' | 'vehicleType' |
   'vehicleNumber' | 'issueDate' | 'expirationDate' | 'status';
@@ -24,15 +26,6 @@ export const TableWithPagination = ({ data, onRefresh, rowsPerPage = 10 }: {
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [documentToDelete, setDocumentToDelete] = useState<Document | null>(null);
 
-  // Form state for update
-  const [updateFormData, setUpdateFormData] = useState({
-    documentType: '',
-    vehicleType: '',
-    vehicleNumber: '',
-    issueDate: '',
-    expirationDate: '',
-  });
-
   const getStatusValue = (doc: Document) => {
     const expired = isDocumentExpired(doc.expirationDate);
     const expiringSoon = isDocumentExpiringSoon(doc.expirationDate);
@@ -45,25 +38,18 @@ export const TableWithPagination = ({ data, onRefresh, rowsPerPage = 10 }: {
   // Handle update button click
   const handleUpdateClick = (document: Document) => {
     setSelectedDocument(document);
-    setUpdateFormData({
-      documentType: document.documentType ?? '',
-      vehicleType: document.vehicleType,
-      vehicleNumber: document.vehicleNumber,
-      issueDate: document.issueDate,
-      expirationDate: document.expirationDate,
-    });
     setIsUpdateModalOpen(true);
   };
 
   // Handle update form submission
-  const handleUpdateSubmit = async (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
+  const handleUpdateSubmit = async (updateFormData: DocumentFormData) => {
     if (isSubmitting || !selectedDocument) return;
     try {
       setIsSubmitting(true);
       await tauriInvoke('update_document', {
         id: selectedDocument.id,
         payload: {
+          assetId: updateFormData.assetId,
           vehicleNumber: updateFormData.vehicleNumber,
           vehicleType: updateFormData.vehicleType,
           issueDate: updateFormData.issueDate,
@@ -424,54 +410,54 @@ export const TableWithPagination = ({ data, onRefresh, rowsPerPage = 10 }: {
       </div>
 
       {/* Table */}
-      <div className='overflow-hidden rounded-xl shadow-sm border border-gray-200 bg-white'>
+      <div className={tableUi.frame}>
         <div className='overflow-x-auto'>
           <table className='w-full'>
-            <thead className='bg-gradient-to-r from-blue-50 to-indigo-50 border-b border-gray-200'>
+            <thead className={tableUi.header}>
               <tr>
                 <th
-                  className='px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider cursor-pointer'
+                  className={`${tableUi.headingCell} cursor-pointer`}
                   onClick={() => handleSort('serialNumber')}
                 >
                   Sr No.{renderSortIndicator('serialNumber')}
                 </th>
                 <th
-                  className='px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider cursor-pointer'
+                  className={`${tableUi.headingCell} cursor-pointer`}
                   onClick={() => handleSort('documentType')}
                 >
                   Document Type{renderSortIndicator('documentType')}
                 </th>
                 <th
-                  className='px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider cursor-pointer'
+                  className={`${tableUi.headingCell} cursor-pointer`}
                   onClick={() => handleSort('vehicleType')}
                 >
                   Vehicle Type{renderSortIndicator('vehicleType')}
                 </th>
                 <th
-                  className='px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider cursor-pointer'
+                  className={`${tableUi.headingCell} cursor-pointer`}
                   onClick={() => handleSort('vehicleNumber')}
                 >
                   Vehicle No.{renderSortIndicator('vehicleNumber')}
                 </th>
                 <th
-                  className='px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider cursor-pointer'
+                  className={`${tableUi.headingCell} cursor-pointer`}
                   onClick={() => handleSort('issueDate')}
                 >
                   Issue Date{renderSortIndicator('issueDate')}
                 </th>
                 <th
-                  className='px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider cursor-pointer'
+                  className={`${tableUi.headingCell} cursor-pointer`}
                   onClick={() => handleSort('expirationDate')}
                 >
                   Expiry Date{renderSortIndicator('expirationDate')}
                 </th>
                 <th
-                  className='px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider cursor-pointer'
+                  className={`${tableUi.headingCell} cursor-pointer`}
                   onClick={() => handleSort('status')}
                 >
                   Status{renderSortIndicator('status')}
                 </th>
-                <th className='px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider'>
+                <th className={tableUi.headingCell}>
                   Actions
                 </th>
               </tr>
@@ -486,7 +472,7 @@ export const TableWithPagination = ({ data, onRefresh, rowsPerPage = 10 }: {
                 return (
                   <tr
                     key={index}
-                    className='hover:bg-gray-50 transition-colors duration-150'
+                    className={tableUi.row}
                   >
                     <td className='px-6 py-4 whitespace-nowrap'>
                       <div className='text-sm font-medium text-gray-900'>
@@ -531,44 +517,8 @@ export const TableWithPagination = ({ data, onRefresh, rowsPerPage = 10 }: {
                     </td>
                     <td className='px-6 py-4 whitespace-nowrap text-sm font-medium'>
                       <div className='flex space-x-2'>
-                        <button
-                          onClick={() => handleUpdateClick(doc)}
-                          className='inline-flex items-center px-3 py-1.5 border border-transparent text-xs font-medium rounded-md text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition-colors duration-150'
-                        >
-                          <svg
-                            className='w-3 h-3 mr-1'
-                            fill='none'
-                            stroke='currentColor'
-                            viewBox='0 0 24 24'
-                          >
-                            <path
-                              strokeLinecap='round'
-                              strokeLinejoin='round'
-                              strokeWidth={2}
-                              d='M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z'
-                            />
-                          </svg>
-                          Update
-                        </button>
-                        <button
-                          onClick={() => handleDeleteClick(doc)}
-                          className='inline-flex items-center px-3 py-1.5 border border-transparent text-xs font-medium rounded-md text-white bg-red-600 hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500 transition-colors duration-150'
-                        >
-                          <svg
-                            className='w-3 h-3 mr-1'
-                            fill='none'
-                            stroke='currentColor'
-                            viewBox='0 0 24 24'
-                          >
-                            <path
-                              strokeLinecap='round'
-                              strokeLinejoin='round'
-                              strokeWidth={2}
-                              d='M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16'
-                            />
-                          </svg>
-                          Delete
-                        </button>
+                        <TableActionButton kind='update' onClick={() => handleUpdateClick(doc)} />
+                        <TableActionButton kind='delete' onClick={() => handleDeleteClick(doc)} />
                       </div>
                     </td>
                   </tr>
@@ -586,7 +536,7 @@ export const TableWithPagination = ({ data, onRefresh, rowsPerPage = 10 }: {
             <button
               onClick={() => goToPage(currentPage - 1)}
               disabled={currentPage === 1}
-              className='inline-flex items-center px-3 py-2 text-sm font-medium text-gray-500 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 hover:text-gray-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-150'
+              className={tableUi.pageButton}
             >
               <svg
                 className='w-4 h-4 mr-1'
@@ -665,139 +615,14 @@ export const TableWithPagination = ({ data, onRefresh, rowsPerPage = 10 }: {
 
         {/* Form Content */}
         <div className='p-4 overflow-y-auto h-full'>
-          <form onSubmit={handleUpdateSubmit} className='w-full mx-auto'>
-            {/* Document Type */}
-            <div className='px-7'>
-              <div className='mb-5'>
-                <label
-                  htmlFor='update-document-type'
-                  className='block mb-2 text-sm font-medium text-gray-900 dark:text-white'
-                >
-                  Enter document type
-                </label>
-                <input
-                  type='text'
-                  id='update-document-type'
-                  className='shadow-xs bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-blue-500 dark:focus:border-blue-500 dark:shadow-xs-light'
-                  placeholder='e.g., puc, rc, Insurance'
-                  required
-                  value={updateFormData.documentType}
-                  onChange={(e) =>
-                    setUpdateFormData({
-                      ...updateFormData,
-                      documentType: e.target.value,
-                    })
-                  }
-                />
-              </div>
-
-              {/* Vehicle Type */}
-              <div className='mb-5'>
-                <label
-                  htmlFor='update-vehicle-type'
-                  className='block mb-2 text-sm font-medium text-gray-900 dark:text-white'
-                >
-                  Enter vehicle type
-                </label>
-                <input
-                  type='text'
-                  id='update-vehicle-type'
-                  className='shadow-xs bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-blue-500 dark:focus:border-blue-500 dark:shadow-xs-light'
-                  placeholder='e.g., car, bike, truck'
-                  required
-                  value={updateFormData.vehicleType}
-                  onChange={(e) =>
-                    setUpdateFormData({
-                      ...updateFormData,
-                      vehicleType: e.target.value,
-                    })
-                  }
-                />
-              </div>
-
-              {/* Vehicle Number */}
-              <div className='mb-5'>
-                <label
-                  htmlFor='update-vehicle-number'
-                  className='block mb-2 text-sm font-medium text-gray-900 dark:text-white'
-                >
-                  Enter vehicle plate number
-                </label>
-                <input
-                  type='text'
-                  id='update-vehicle-number'
-                  className='shadow-xs bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-blue-500 dark:focus:border-blue-500 dark:shadow-xs-light'
-                  required
-                  value={updateFormData.vehicleNumber}
-                  onChange={(e) =>
-                    setUpdateFormData({
-                      ...updateFormData,
-                      vehicleNumber: e.target.value,
-                    })
-                  }
-                />
-              </div>
-
-              {/* Issue Date */}
-              <div className='mb-5'>
-                <label
-                  htmlFor='update-issue-date'
-                  className='block mb-2 text-sm font-medium text-gray-900 dark:text-white'
-                >
-                  Enter document issue date
-                </label>
-                <input
-                  type='date'
-                  id='update-issue-date'
-                  className='shadow-xs bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-blue-500 dark:focus:border-blue-500 dark:shadow-xs-light'
-                  required
-                  value={updateFormData.issueDate}
-                  onChange={(e) =>
-                    setUpdateFormData({
-                      ...updateFormData,
-                      issueDate: e.target.value,
-                    })
-                  }
-                />
-              </div>
-
-              {/* Expiration Date */}
-              <div className='mb-5'>
-                <label
-                  htmlFor='update-expiration-date'
-                  className='block mb-2 text-sm font-medium text-gray-900 dark:text-white'
-                >
-                  Enter document expiration date
-                </label>
-                <input
-                  type='date'
-                  id='update-expiration-date'
-                  className='shadow-xs bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-blue-500 dark:focus:border-blue-500 dark:shadow-xs-light'
-                  required
-                  value={updateFormData.expirationDate}
-                  onChange={(e) =>
-                    setUpdateFormData({
-                      ...updateFormData,
-                      expirationDate: e.target.value,
-                    })
-                  }
-                />
-              </div>
-
-              {/* Submit Button */}
-              <div className='mb-5'>
-                <button
-                  type='submit'
-                  className='inline-flex items-center px-3 py-2 text-sm font-small text-gray-500 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 hover:text-gray-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-150'
-                  disabled={Object.values(updateFormData).some(
-                    (value) => value === ''
-                  )}
-                >
-                  Save Changes
-                </button>
-              </div>
-            </div>
-          </form>
+          {selectedDocument && <UploadForm key={selectedDocument.id} initialData={{
+            assetId: selectedDocument.assetId,
+            documentType: selectedDocument.documentType ?? '',
+            vehicleNumber: selectedDocument.vehicleNumber,
+            vehicleType: selectedDocument.vehicleType,
+            issueDate: selectedDocument.issueDate,
+            expirationDate: selectedDocument.expirationDate,
+          }} isSubmitting={isSubmitting} handleFormSubmit={async data => handleUpdateSubmit(data)} />}
         </div>
       </div>
 
