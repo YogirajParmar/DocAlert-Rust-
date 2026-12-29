@@ -1,3 +1,4 @@
+use crate::commands::reminder_commands::sync_badge;
 use crate::db::connection::get_connection;
 use crate::models::user::User;
 use crate::repositories::user_repo;
@@ -125,6 +126,7 @@ pub fn login(
     let id = authenticate(&conn, email.trim(), &password)?;
     let user = current_user(&conn, id)?;
     session.sign_in(id)?;
+    sync_badge(&app, &conn, Some(id));
     Ok(user)
 }
 
@@ -138,20 +140,26 @@ pub fn get_current_user(
     };
     let conn = get_connection(&app);
     match user_repo::find_user_by_id(&conn, id).map_err(|e| format!("Database error: {e}"))? {
-        Some(user) => Ok(Some(CurrentUser {
-            id,
-            first_name: user.first_name,
-        })),
+        Some(user) => {
+            sync_badge(&app, &conn, Some(id));
+            Ok(Some(CurrentUser {
+                id,
+                first_name: user.first_name,
+            }))
+        }
         None => {
             session.sign_out()?;
+            sync_badge(&app, &conn, None);
             Ok(None)
         }
     }
 }
 
 #[tauri::command]
-pub fn logout(session: State<'_, Session>) -> Result<(), String> {
-    session.sign_out()
+pub fn logout(app: tauri::AppHandle, session: State<'_, Session>) -> Result<(), String> {
+    session.sign_out()?;
+    sync_badge(&app, &get_connection(&app), None);
+    Ok(())
 }
 
 #[tauri::command]
