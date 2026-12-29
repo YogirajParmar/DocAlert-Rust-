@@ -1,5 +1,6 @@
 import { useState, type ChangeEvent } from 'react';
 import { UploadForm } from './upload-form';
+import { TableActionButton, tableUi } from './table-ui';
 import { tauriInvoke } from '../../lib/tauri';
 import toast from 'react-hot-toast';
 import type { Document, DocumentFormData } from './types';
@@ -409,54 +410,54 @@ export const TableWithPagination = ({ data, onRefresh, rowsPerPage = 10 }: {
       </div>
 
       {/* Table */}
-      <div className='overflow-hidden rounded-xl shadow-sm border border-gray-200 bg-white'>
+      <div className={tableUi.frame}>
         <div className='overflow-x-auto'>
           <table className='w-full'>
-            <thead className='bg-gradient-to-r from-blue-50 to-indigo-50 border-b border-gray-200'>
+            <thead className={tableUi.header}>
               <tr>
                 <th
-                  className='px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider cursor-pointer'
+                  className={`${tableUi.headingCell} cursor-pointer`}
                   onClick={() => handleSort('serialNumber')}
                 >
                   Sr No.{renderSortIndicator('serialNumber')}
                 </th>
                 <th
-                  className='px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider cursor-pointer'
+                  className={`${tableUi.headingCell} cursor-pointer`}
                   onClick={() => handleSort('documentType')}
                 >
                   Document Type{renderSortIndicator('documentType')}
                 </th>
                 <th
-                  className='px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider cursor-pointer'
+                  className={`${tableUi.headingCell} cursor-pointer`}
                   onClick={() => handleSort('vehicleType')}
                 >
                   Vehicle Type{renderSortIndicator('vehicleType')}
                 </th>
                 <th
-                  className='px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider cursor-pointer'
+                  className={`${tableUi.headingCell} cursor-pointer`}
                   onClick={() => handleSort('vehicleNumber')}
                 >
                   Vehicle No.{renderSortIndicator('vehicleNumber')}
                 </th>
                 <th
-                  className='px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider cursor-pointer'
+                  className={`${tableUi.headingCell} cursor-pointer`}
                   onClick={() => handleSort('issueDate')}
                 >
                   Issue Date{renderSortIndicator('issueDate')}
                 </th>
                 <th
-                  className='px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider cursor-pointer'
+                  className={`${tableUi.headingCell} cursor-pointer`}
                   onClick={() => handleSort('expirationDate')}
                 >
                   Expiry Date{renderSortIndicator('expirationDate')}
                 </th>
                 <th
-                  className='px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider cursor-pointer'
+                  className={`${tableUi.headingCell} cursor-pointer`}
                   onClick={() => handleSort('status')}
                 >
                   Status{renderSortIndicator('status')}
                 </th>
-                <th className='px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider'>
+                <th className={tableUi.headingCell}>
                   Actions
                 </th>
               </tr>
@@ -471,7 +472,7 @@ export const TableWithPagination = ({ data, onRefresh, rowsPerPage = 10 }: {
                 return (
                   <tr
                     key={index}
-                    className='hover:bg-gray-50 transition-colors duration-150'
+                    className={tableUi.row}
                   >
                     <td className='px-6 py-4 whitespace-nowrap'>
                       <div className='text-sm font-medium text-gray-900'>
@@ -516,44 +517,8 @@ export const TableWithPagination = ({ data, onRefresh, rowsPerPage = 10 }: {
                     </td>
                     <td className='px-6 py-4 whitespace-nowrap text-sm font-medium'>
                       <div className='flex space-x-2'>
-                        <button
-                          onClick={() => handleUpdateClick(doc)}
-                          className='inline-flex items-center px-3 py-1.5 border border-transparent text-xs font-medium rounded-md text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition-colors duration-150'
-                        >
-                          <svg
-                            className='w-3 h-3 mr-1'
-                            fill='none'
-                            stroke='currentColor'
-                            viewBox='0 0 24 24'
-                          >
-                            <path
-                              strokeLinecap='round'
-                              strokeLinejoin='round'
-                              strokeWidth={2}
-                              d='M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z'
-                            />
-                          </svg>
-                          Update
-                        </button>
-                        <button
-                          onClick={() => handleDeleteClick(doc)}
-                          className='inline-flex items-center px-3 py-1.5 border border-transparent text-xs font-medium rounded-md text-white bg-red-600 hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500 transition-colors duration-150'
-                        >
-                          <svg
-                            className='w-3 h-3 mr-1'
-                            fill='none'
-                            stroke='currentColor'
-                            viewBox='0 0 24 24'
-                          >
-                            <path
-                              strokeLinecap='round'
-                              strokeLinejoin='round'
-                              strokeWidth={2}
-                              d='M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16'
-                            />
-                          </svg>
-                          Delete
-                        </button>
+                        <TableActionButton kind='update' onClick={() => handleUpdateClick(doc)} />
+                        <TableActionButton kind='delete' onClick={() => handleDeleteClick(doc)} />
                       </div>
                     </td>
                   </tr>
@@ -571,7 +536,7 @@ export const TableWithPagination = ({ data, onRefresh, rowsPerPage = 10 }: {
             <button
               onClick={() => goToPage(currentPage - 1)}
               disabled={currentPage === 1}
-              className='inline-flex items-center px-3 py-2 text-sm font-medium text-gray-500 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 hover:text-gray-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-150'
+              className={tableUi.pageButton}
             >
               <svg
                 className='w-4 h-4 mr-1'

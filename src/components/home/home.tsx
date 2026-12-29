@@ -5,6 +5,8 @@ import { tauriInvoke } from '../../lib/tauri';
 import { TableWithPagination } from './table';
 import { UploadForm } from './upload-form';
 import { AssetPage } from './asset-page';
+import { SectionNav, type HomeSection } from './section-nav';
+import { tableUi } from './table-ui';
 import { WarningCards } from './warning-cards';
 import { Stats } from './stats';
 import { CsvModal } from './csv-modal';
@@ -26,7 +28,7 @@ export function HomePage({ user, onLogout }: {
   const [isStatsLoading, setIsStatsLoading] = useState(true);
   const [statsError, setStatsError] = useState<string | null>(null);
   const [isOpen, setIsOpen] = useState(false);
-  const [section, setSection] = useState<'documents' | 'assets'>('documents');
+  const [section, setSection] = useState<HomeSection>('documents');
   const [isCreating, setIsCreating] = useState(false);
   const [csvTab, setCsvTab] = useState<'export' | 'import' | null>(null);
   const [showPassword, setShowPassword] = useState(false);
@@ -121,7 +123,7 @@ export function HomePage({ user, onLogout }: {
     <div>
       {/* Navbar */}
       <div>
-        <nav className='bg-black text-white border-gray-200 dark:bg-gray-900 dark:border-gray-700 mb-5'>
+        <nav className='bg-black text-white border-gray-200 dark:bg-gray-900 dark:border-gray-700'>
           <div className='max-w-screen-xl mx-auto px-4 py-3 flex items-center justify-between'>
             <Link
               to='/home'
@@ -168,8 +170,10 @@ export function HomePage({ user, onLogout }: {
         </nav>
       </div>
 
-      <div className='mx-auto max-w-7xl px-4 flex gap-3'><button className={`rounded-lg px-4 py-2 ${section === 'documents' ? 'bg-black text-white' : 'bg-white'}`} onClick={() => setSection('documents')}>Document Management</button><button className={`rounded-lg px-4 py-2 ${section === 'assets' ? 'bg-black text-white' : 'bg-white'}`} onClick={() => setSection('assets')}>Asset Management</button></div>
-      {section === 'assets' ? <div className='bg-gray-50 p-4 pb-20'><AssetPage /></div> : <div className='p-4 bg-gray-50 font-sans pb-20'>
+      <div className='flex min-h-[calc(100vh-68px)] bg-gray-50 font-sans'>
+        <SectionNav section={section} onChange={setSection} />
+        <main className='min-w-0 flex-1 p-4 pb-20'>
+      {section === 'assets' ? <AssetPage /> : <div>
         <div className='w-full max-w-7xl mx-auto'>
           {isStatsLoading && <p>Loading stats...</p>}
           {!isStatsLoading && statsError && (
@@ -194,7 +198,7 @@ export function HomePage({ user, onLogout }: {
 
         <div className='flex flex-col items-center'>
           {/* Document table with pagination */}
-          <div className='bg-white p-6 rounded-xl shadow-lg w-full max-w-7xl'>
+          <div className={tableUi.card}>
             {isLoading && (
               <div className='text-center py-4 text-blue-600'>
                 <p>Loading documents...</p>
@@ -223,6 +227,9 @@ export function HomePage({ user, onLogout }: {
           </div>
           {/* Floating Action Button */}
           <button
+            type='button'
+            aria-label='Add document'
+            title='Add document'
             onClick={() => setIsOpen(true)}
             className='fixed bottom-8  right-8 bg-black hover:bg-black-700 text-white rounded-full w-15 h-15 flex items-center justify-center shadow-lg transition-all z-50'
           >
@@ -258,6 +265,8 @@ export function HomePage({ user, onLogout }: {
           )}
         </div>
       </div>}
+        </main>
+      </div>
       <UpdateControl />
       {csvTab && <CsvModal initialTab={csvTab} onClose={() => setCsvTab(null)} onImported={refresh} />}
       {showPassword && <ChangePasswordModal onClose={() => setShowPassword(false)} />}
