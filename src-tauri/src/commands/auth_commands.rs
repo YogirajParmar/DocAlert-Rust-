@@ -13,6 +13,8 @@ use tauri::State;
 pub struct CurrentUser {
     id: i32,
     first_name: String,
+    last_name: String,
+    email: String,
 }
 
 fn current_user(conn: &Connection, id: i32) -> Result<CurrentUser, String> {
@@ -22,6 +24,8 @@ fn current_user(conn: &Connection, id: i32) -> Result<CurrentUser, String> {
     Ok(CurrentUser {
         id,
         first_name: user.first_name,
+        last_name: user.last_name,
+        email: user.email,
     })
 }
 
@@ -103,6 +107,40 @@ fn change_account_password(
         .map_err(|e| format!("Failed to change password: {e}"))
 }
 
+fn update_account_profile(
+    conn: &Connection,
+    id: i32,
+    first_name: &str,
+    last_name: &str,
+) -> Result<CurrentUser, String> {
+    let first_name = first_name.trim();
+    let last_name = last_name.trim();
+    if first_name.is_empty()
+        || last_name.is_empty()
+        || first_name.len() > 100
+        || last_name.len() > 100
+    {
+        return Err("First and last name must each contain 1–100 characters".into());
+    }
+    if !user_repo::update_name(conn, id, first_name, last_name)
+        .map_err(|e| format!("Failed to update profile: {e}"))?
+    {
+        return Err("User not found".into());
+    }
+    current_user(conn, id)
+}
+
+#[tauri::command]
+pub fn update_profile(
+    app: tauri::AppHandle,
+    session: State<'_, Session>,
+    first_name: String,
+    last_name: String,
+) -> Result<CurrentUser, String> {
+    let id = session.require_user_id()?;
+    update_account_profile(&get_connection(&app), id, &first_name, &last_name)
+}
+
 #[tauri::command]
 pub fn change_password(
     app: tauri::AppHandle,
@@ -145,6 +183,8 @@ pub fn get_current_user(
             Ok(Some(CurrentUser {
                 id,
                 first_name: user.first_name,
+                last_name: user.last_name,
+                email: user.email,
             }))
         }
         None => {
@@ -179,7 +219,7 @@ pub fn signup(
 
 #[cfg(test)]
 mod tests {
-    use super::{authenticate, change_account_password, create_account};
+    use super::{authenticate, change_account_password, create_account, update_account_profile};
     use crate::db::migrations::migrate;
     use crate::repositories::user_repo;
     use rusqlite::Connection;
@@ -227,6 +267,49 @@ mod tests {
         assert_eq!(
             authenticate(&conn, "new@example.test", "newsecret123").unwrap(),
             id
+        );
+    }
+
+    #[test]
+    fn profile_update_changes_only_signed_in_user_name() {
+        let mut conn = Connection::open_in_memory().unwrap();
+        migrate(&mut conn).unwrap();
+        let owner = create_account(
+            &conn,
+            "First".into(),
+            "Owner".into(),
+            "first@example.test".into(),
+            "secret123".into(),
+        )
+        .unwrap() as i32;
+        let other = create_account(
+            &conn,
+            "Other".into(),
+            "User".into(),
+            "other@example.test".into(),
+            "secret123".into(),
+        )
+        .unwrap() as i32;
+        assert!(update_account_profile(&conn, owner, " ", "New").is_err());
+        let updated = update_account_profile(&conn, owner, " New ", " Name ").unwrap();
+        assert_eq!(
+            (
+                updated.first_name.as_str(),
+                updated.last_name.as_str(),
+                updated.email.as_str()
+            ),
+            ("New", "Name", "first@example.test")
+        );
+        assert_eq!(
+            user_repo::find_user_by_id(&conn, other)
+                .unwrap()
+                .unwrap()
+                .first_name,
+            "Other"
+        );
+        assert_eq!(
+            authenticate(&conn, "first@example.test", "secret123").unwrap(),
+            owner
         );
     }
 

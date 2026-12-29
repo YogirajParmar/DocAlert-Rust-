@@ -89,7 +89,7 @@ export function AssetPage() {
           </tbody>
         </table>
       </div>
-      {!filtered.length && <p className='px-6 py-12 text-center text-sm text-gray-500'>No vehicles found.</p>}
+      {!filtered.length && <p className='px-6 py-6 text-center text-sm text-gray-500'>No vehicles found.</p>}
     </div>
     {totalPages > 1 && <div className='mt-6 flex items-center justify-end space-x-2'>
       <button type='button' className={tableUi.pageButton} disabled={page === 1} onClick={() => setPage(page - 1)}>Previous</button>

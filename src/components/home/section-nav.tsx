@@ -13,7 +13,7 @@ function SectionIcon({ section }: { section: HomeSection }) {
 export function SectionNav({ section, onChange }: { section: HomeSection; onChange: (section: HomeSection) => void }) {
   const [collapsed, setCollapsed] = useState(false);
   return <aside className={`shrink-0 border-r border-gray-200 bg-white transition-[width] duration-200 ${collapsed ? 'w-16' : 'w-60'}`}>
-    <nav aria-label='Main sections' className='sticky top-0 p-2'>
+    <nav aria-label='Main sections' className='sticky top-16 p-2'>
       <div className={`mb-4 flex ${collapsed ? 'justify-center' : 'justify-end'}`}>
         <button type='button' aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} aria-expanded={!collapsed}
           className='rounded-lg p-2 text-gray-600 hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500' onClick={() => setCollapsed(value => !value)}>

@@ -11,14 +11,17 @@ import { WarningCards } from './warning-cards';
 import { Stats } from './stats';
 import { CsvModal } from './csv-modal';
 import { ChangePasswordModal } from './change-password-modal';
+import { ProfileMenu } from './profile-menu';
+import { ProfileModal } from './profile-modal';
 import { UpdateControl } from './update-control';
 import toast from 'react-hot-toast';
 import type { Document, DocumentFormData, DocumentStats } from './types';
 import type { CurrentUser } from '../../lib/current-user';
 import logo from '../../assets/brand/docalert-logo.svg';
 
-export function HomePage({ user, onLogout }: {
+export function HomePage({ user, onUserUpdate, onLogout }: {
   user: CurrentUser;
+  onUserUpdate: (user: CurrentUser) => void;
   onLogout: () => Promise<void>;
 }) {
   const [documents, setDocuments] = useState<Document[]>([]);
@@ -32,6 +35,7 @@ export function HomePage({ user, onLogout }: {
   const [isCreating, setIsCreating] = useState(false);
   const [csvTab, setCsvTab] = useState<'export' | 'import' | null>(null);
   const [showPassword, setShowPassword] = useState(false);
+  const [showProfile, setShowProfile] = useState(false);
 
   const fetchDocuments = useCallback(async () => {
     try {
@@ -121,58 +125,20 @@ export function HomePage({ user, onLogout }: {
 
   return (
     <div>
-      {/* Navbar */}
-      <div>
-        <nav className='bg-black text-white border-gray-200 dark:bg-gray-900 dark:border-gray-700'>
-          <div className='max-w-screen-xl mx-auto px-4 py-3 flex items-center justify-between'>
-            <Link
-              to='/home'
-              className='flex items-center space-x-3 rtl:space-x-reverse'
-            >
-              <img src={logo} alt='' className='w-9 h-9 object-contain' />
-              <span className='self-center text-2xl font-semibold whitespace-nowrap dark:text-white'>
-                DocAlert
-              </span>
-            </Link>
+      <header className='sticky top-0 z-30 bg-black text-white shadow-sm'>
+        <div className='mx-auto flex max-w-screen-xl items-center justify-between gap-3 px-4 py-3'>
+          <Link to='/home' className='flex items-center gap-3'>
+            <img src={logo} alt='' className='h-9 w-9 object-contain' />
+            <span className='text-2xl font-semibold whitespace-nowrap'>DocAlert</span>
+          </Link>
+          <ProfileMenu user={user} onProfile={() => setShowProfile(true)}
+            onPassword={() => setShowPassword(true)} onLogout={handleLogout} />
+        </div>
+      </header>
 
-            <div className='flex items-center space-x-4'>
-              <p className='dark:text-gray-300'>Welcome back, {user.firstName}</p>
-              <div className='w-10 h-10 overflow-hidden bg-gray-100 rounded-full dark:bg-gray-600 flex items-center justify-center'>
-                <svg
-                  className='w-8 h-8 text-gray-400'
-                  fill='currentColor'
-                  viewBox='0 0 20 20'
-                  xmlns='http://www.w3.org/2000/svg'
-                >
-                  <path
-                    fillRule='evenodd'
-                    d='M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z'
-                    clipRule='evenodd'
-                  ></path>
-                </svg>
-              </div>
-              <button
-                type='button'
-                onClick={() => setShowPassword(true)}
-                className='rounded-lg border border-gray-600 px-3 py-1.5 text-sm text-white hover:bg-gray-800'
-              >
-                Change password
-              </button>
-              <button
-                type='button'
-                onClick={handleLogout}
-                className='rounded-lg border border-gray-600 px-3 py-1.5 text-sm text-white hover:bg-gray-800'
-              >
-                Sign out
-              </button>
-            </div>
-          </div>
-        </nav>
-      </div>
-
-      <div className='flex min-h-[calc(100vh-68px)] bg-gray-50 font-sans'>
+      <div className='flex bg-gray-50 font-sans'>
         <SectionNav section={section} onChange={setSection} />
-        <main className='min-w-0 flex-1 p-4 pb-20'>
+        <main className='min-w-0 flex-1 p-4 pb-6'>
       {section === 'assets' ? <AssetPage /> : <div>
         <div className='w-full max-w-7xl mx-auto'>
           {isStatsLoading && <p>Loading stats...</p>}
@@ -192,9 +158,9 @@ export function HomePage({ user, onLogout }: {
         </div>
 
         {/* Expiring Documents */}
-        <div className='w-full max-w-7xl px-6 py-3 mx-auto my-5 shadow-lg rounded-xl'>
+        {expiringDocuments.length > 0 && <div className='w-full max-w-7xl px-6 py-3 mx-auto my-5 shadow-lg rounded-xl'>
           <WarningCards documents={expiringDocuments} />
-        </div>
+        </div>}
 
         <div className='flex flex-col items-center'>
           {/* Document table with pagination */}
@@ -265,11 +231,12 @@ export function HomePage({ user, onLogout }: {
           )}
         </div>
       </div>}
+          <UpdateControl />
         </main>
       </div>
-      <UpdateControl />
       {csvTab && <CsvModal initialTab={csvTab} onClose={() => setCsvTab(null)} onImported={refresh} />}
       {showPassword && <ChangePasswordModal onClose={() => setShowPassword(false)} />}
+      {showProfile && <ProfileModal user={user} onSaved={onUserUpdate} onClose={() => setShowProfile(false)} />}
     </div>
   );
 }

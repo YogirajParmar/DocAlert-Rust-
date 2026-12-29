@@ -43,7 +43,7 @@ export function UpdateControl() {
   }
 
   return (
-    <div className='mx-auto mt-8 flex w-full max-w-7xl flex-wrap items-center gap-3 px-4 text-sm text-gray-600'>
+    <div className='mx-auto mt-4 flex w-full max-w-7xl flex-wrap items-center gap-3 px-1 py-2 text-sm text-gray-600'>
       <span>DocAlert {version ? `v${version}` : ''}</span>
       <button type='button' onClick={check} disabled={busy} className='underline disabled:opacity-50'>
         {busy ? 'Working...' : 'Check for updates'}
