@@ -8,6 +8,10 @@ mod taskbar_badge;
 #[cfg(test)]
 mod tests;
 
+use commands::asset_commands::{
+    create_asset, create_dropdown_option, delete_asset, list_assets, list_dropdown_options,
+    update_asset,
+};
 use commands::auth_commands::{change_password, get_current_user, login, logout, signup};
 use commands::csv_commands::{export_documents_csv, import_documents_csv, save_documents_csv};
 use commands::doc_commands::{
@@ -88,6 +92,12 @@ pub fn run() {
             get_current_user,
             logout,
             change_password,
+            create_asset,
+            update_asset,
+            delete_asset,
+            list_assets,
+            list_dropdown_options,
+            create_dropdown_option,
             // documents
             get_all_documents,
             get_document,

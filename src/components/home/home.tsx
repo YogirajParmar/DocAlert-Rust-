@@ -4,6 +4,7 @@ import { tauriInvoke } from '../../lib/tauri';
 
 import { TableWithPagination } from './table';
 import { UploadForm } from './upload-form';
+import { AssetPage } from './asset-page';
 import { WarningCards } from './warning-cards';
 import { Stats } from './stats';
 import { CsvModal } from './csv-modal';
@@ -25,6 +26,7 @@ export function HomePage({ user, onLogout }: {
   const [isStatsLoading, setIsStatsLoading] = useState(true);
   const [statsError, setStatsError] = useState<string | null>(null);
   const [isOpen, setIsOpen] = useState(false);
+  const [section, setSection] = useState<'documents' | 'assets'>('documents');
   const [isCreating, setIsCreating] = useState(false);
   const [csvTab, setCsvTab] = useState<'export' | 'import' | null>(null);
   const [showPassword, setShowPassword] = useState(false);
@@ -79,6 +81,7 @@ export function HomePage({ user, onLogout }: {
       setIsCreating(true);
       await tauriInvoke('create_document', {
         payload: {
+          assetId: formData.assetId,
           vehicleNumber: formData.vehicleNumber,
           vehicleType: formData.vehicleType,
           issueDate: formData.issueDate,
@@ -91,8 +94,8 @@ export function HomePage({ user, onLogout }: {
       setIsOpen(false);
       toast.success('Document uploaded!');
       refresh();
-    } catch {
-      toast.error('Failed to upload document');
+    } catch (error) {
+      toast.error(String(error));
     } finally {
       setIsCreating(false);
     }
@@ -165,7 +168,8 @@ export function HomePage({ user, onLogout }: {
         </nav>
       </div>
 
-      <div className='p-4 bg-gray-50 font-sans pb-20'>
+      <div className='mx-auto max-w-7xl px-4 flex gap-3'><button className={`rounded-lg px-4 py-2 ${section === 'documents' ? 'bg-black text-white' : 'bg-white'}`} onClick={() => setSection('documents')}>Document Management</button><button className={`rounded-lg px-4 py-2 ${section === 'assets' ? 'bg-black text-white' : 'bg-white'}`} onClick={() => setSection('assets')}>Asset Management</button></div>
+      {section === 'assets' ? <div className='bg-gray-50 p-4 pb-20'><AssetPage /></div> : <div className='p-4 bg-gray-50 font-sans pb-20'>
         <div className='w-full max-w-7xl mx-auto'>
           {isStatsLoading && <p>Loading stats...</p>}
           {!isStatsLoading && statsError && (
@@ -253,7 +257,7 @@ export function HomePage({ user, onLogout }: {
             ></div>
           )}
         </div>
-      </div>
+      </div>}
       <UpdateControl />
       {csvTab && <CsvModal initialTab={csvTab} onClose={() => setCsvTab(null)} onImported={refresh} />}
       {showPassword && <ChangePasswordModal onClose={() => setShowPassword(false)} />}

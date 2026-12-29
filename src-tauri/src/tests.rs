@@ -16,6 +16,7 @@ fn home_documents_and_stats_are_scoped_to_the_owner() {
 
     let document = Document {
         id: None,
+        asset_id: None,
         vehicle_number: "AB-12-CD-3456".into(),
         vehicle_type: "car".into(),
         issue_date: "2025-01-01".into(),
